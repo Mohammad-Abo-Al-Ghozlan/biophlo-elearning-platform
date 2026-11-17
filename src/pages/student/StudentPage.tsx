@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity,
   AlarmClock,
@@ -64,6 +64,11 @@ import {
   Zap,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import {
+  COBOTS_SCORM_STORAGE_KEY,
+  createScorm2004Runtime,
+  readScorm2004Snapshot,
+} from "../../lib/scorm2004Runtime";
 import type { PageDefinition } from "../../types";
 import { StudentLayout } from "./StudentLayout";
 import {
@@ -91,6 +96,30 @@ import "../../styles/student.css";
 
 type StudentPageProps = { page: PageDefinition };
 type Toast = { title: string; detail?: string; tone?: "success" | "warning" | "info" } | null;
+
+const resolveStudentCourses = () => {
+  const cobots = readScorm2004Snapshot(COBOTS_SCORM_STORAGE_KEY);
+  return courses.map((course) => {
+    if (course.id !== "cobots-robots-as-teammates") return course;
+    const completed = cobots.completionStatus === "completed" || cobots.successStatus === "passed";
+    const started = completed || cobots.progressPercent > 0 || Boolean(cobots.location) || Boolean(cobots.updatedAt);
+    return {
+      ...course,
+      progress: completed ? 100 : cobots.progressPercent,
+      status: completed ? "Completed" as const : started ? "In progress" as const : "Not started" as const,
+      nextLesson: completed ? "Review connected course" : started ? "Continue connected lesson" : "Begin the connected lesson",
+      lastActive: cobots.updatedAt ? "Recently" : course.lastActive,
+    };
+  });
+};
+
+const courseDestination = (course: Course) => {
+  if (course.playerPath) return course.playerPath;
+  if (course.id === "cell-structure-and-function") {
+    return course.progress === 100 ? "/student/courses/cell-structure-and-function" : "/student/learn/cell-structure-and-function";
+  }
+  return "/student/courses/cell-structure-and-function";
+};
 
 function PageHeading({ page, eyebrow, action, children }: { page: PageDefinition; eyebrow?: string; action?: ReactNode; children?: ReactNode }) {
   return (
@@ -156,6 +185,7 @@ function Metric({ icon, value, label, helper }: { icon: ReactNode; value: string
 }
 
 function DashboardPage() {
+  const studentCourses = resolveStudentCourses();
   const [goal, setGoal] = useStudentLocalState("weekly-goal", 300);
   const studied = 247;
   const maxActivity = Math.max(...weeklyActivity.map((item) => item.minutes));
@@ -221,7 +251,7 @@ function DashboardPage() {
         <section className="student-panel">
           <div className="student-panel__head"><div><p className="student-eyebrow">Your courses</p><h2>Keep your momentum</h2></div><Link className="student-text-link" to="/student/courses">View all <ArrowRight size={15} /></Link></div>
           <div className="student-mini-courses">
-            {courses.slice(0, 3).map((course) => <Link to={course.progress ? "/student/courses/cell-structure-and-function" : "/student/courses"} key={course.id} className="student-mini-course"><CourseCover course={course} /><div><strong>{course.title}</strong><span>{course.nextLesson}</span><ProgressBar value={course.progress} /><small>{course.progress}% complete</small></div><ChevronRight size={18} /></Link>)}
+            {studentCourses.slice(0, 3).map((course) => <Link to={courseDestination(course)} key={course.id} className="student-mini-course"><CourseCover course={course} /><div><strong>{course.title}</strong><span>{course.nextLesson}</span><ProgressBar value={course.progress} /><small>{course.progress}% complete</small></div><ChevronRight size={18} /></Link>)}
           </div>
         </section>
         <section className="student-panel student-upcoming-panel">
@@ -238,14 +268,15 @@ function DashboardPage() {
 function CoursesPage({ page }: StudentPageProps) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
-  const visible = courses.filter((course) => (status === "All" || course.status === status) && course.title.toLowerCase().includes(query.toLowerCase()));
+  const studentCourses = resolveStudentCourses();
+  const visible = studentCourses.filter((course) => (status === "All" || course.status === status) && course.title.toLowerCase().includes(query.toLowerCase()));
   return (
     <>
       <PageHeading page={page} action={<Link className="student-button student-button--primary" to="/courses">Browse courses <ArrowRight size={16} /></Link>} />
       <div className="student-filterbar">
         <label className="student-search-input"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your courses" /></label>
         <div className="student-segmented" role="group" aria-label="Course status">
-          {["All", "In progress", "Completed", "Not started"].map((item) => <button key={item} className={status === item ? "is-active" : ""} onClick={() => setStatus(item)}>{item}{item === "All" ? ` ${courses.length}` : ""}</button>)}
+          {["All", "In progress", "Completed", "Not started"].map((item) => <button key={item} className={status === item ? "is-active" : ""} onClick={() => setStatus(item)}>{item}{item === "All" ? ` ${studentCourses.length}` : ""}</button>)}
         </div>
         <select aria-label="Sort courses"><option>Recently active</option><option>Course title</option><option>Progress</option></select>
       </div>
@@ -253,11 +284,11 @@ function CoursesPage({ page }: StudentPageProps) {
         <article className="student-course-card" key={course.id}>
           <CourseCover course={course} />
           <div className="student-course-card__body">
-            <div className="student-course-card__topline"><span className={`student-status student-status--${course.status.toLowerCase().replaceAll(" ", "-")}`}>{course.status}</span><button className="student-icon-button" aria-label={`More options for ${course.title}`}><MoreHorizontal size={18} /></button></div>
+            <div className="student-course-card__topline"><span className={`student-status student-status--${course.status.toLowerCase().replaceAll(" ", "-")}`}>{course.status}</span>{course.connected && <span className="student-connected-label"><RefreshCw size={11} /> Live-synced</span>}<button className="student-icon-button" aria-label={`More options for ${course.title}`}><MoreHorizontal size={18} /></button></div>
             <h2>{course.title}</h2><p>{course.instructor}</p>
             <div className="student-course-card__stats"><span><BookOpen size={15} /> {course.lessons} lessons</span><span><Clock3 size={15} /> {course.duration}</span></div>
             <ProgressBar value={course.progress} /><div className="student-course-card__progress"><strong>{course.progress}%</strong><span>{course.progress === 100 ? "Course completed" : course.nextLesson}</span></div>
-            <Link className={`student-button student-button--wide ${course.progress ? "student-button--primary" : "student-button--soft"}`} to={course.id === "cell-structure-and-function" ? (course.progress === 100 ? "/student/courses/cell-structure-and-function" : "/student/learn/cell-structure-and-function") : "/student/courses/cell-structure-and-function"}>{course.progress === 100 ? "Review course" : course.progress ? "Continue learning" : "Start course"}<ArrowRight size={16} /></Link>
+            <Link className={`student-button student-button--wide ${course.progress ? "student-button--primary" : "student-button--soft"}`} to={courseDestination(course)}>{course.progress === 100 ? "Review course" : course.progress ? "Continue learning" : "Start course"}<ArrowRight size={16} /></Link>
           </div>
         </article>
       ))}</div> : <EmptyState icon={<Search size={28} />} title="No courses found" detail="Try another search or status filter." />}
@@ -267,7 +298,7 @@ function CoursesPage({ page }: StudentPageProps) {
 
 function CourseDetailsPage({ page }: StudentPageProps) {
   const [tab, setTab] = useState("Overview");
-  const course = courses[0];
+  const course = courses.find((item) => item.id === "cell-structure-and-function")!;
   return (
     <>
       <Link className="student-back-link" to="/student/courses"><ArrowLeft size={16} /> My courses</Link>
@@ -379,13 +410,73 @@ function CoursePlayerPage() {
   );
 }
 
+function RiseCobotsPlayerPage() {
+  const [snapshot, setSnapshot] = useState(() => readScorm2004Snapshot(COBOTS_SCORM_STORAGE_KEY));
+  const [frameReady, setFrameReady] = useState(false);
+  const [apiReady, setApiReady] = useState(false);
+  const [frameKey, setFrameKey] = useState(0);
+  const [runtime] = useState(() => createScorm2004Runtime({
+    storageKey: COBOTS_SCORM_STORAGE_KEY,
+    learnerId: "BIO-LH-2026",
+    learnerName: "Hassan, Layla",
+    onCommit: setSnapshot,
+  }));
+
+  useLayoutEffect(() => {
+    const previousApi = window.API_1484_11;
+    window.API_1484_11 = runtime.api;
+    setApiReady(true);
+    return () => {
+      if (window.API_1484_11 === runtime.api) {
+        if (previousApi) window.API_1484_11 = previousApi;
+        else delete window.API_1484_11;
+      }
+    };
+  }, [runtime]);
+
+  const completed = snapshot.completionStatus === "completed" || snapshot.successStatus === "passed";
+  const status = completed ? "Completed" : snapshot.updatedAt ? "In progress" : "Ready to begin";
+
+  return (
+    <div className="student-rise-player">
+      <div className="student-player__coursebar student-rise-coursebar">
+        <Link to="/student/courses"><ArrowLeft size={17} /> Exit course</Link>
+        <div><span>Cobots: Robots as Teammates</span><ProgressBar value={snapshot.progressPercent} /><b>{snapshot.progressPercent}%</b></div>
+        <span className="student-rise-live"><RefreshCw size={13} /> Live-synced lesson</span>
+      </div>
+
+      <section className="student-rise-stage" aria-label="Cobots connected course player">
+        <div className={`student-rise-frame-shell ${frameReady ? "is-ready" : ""}`}>
+          {!frameReady && <div className="student-rise-loading" role="status"><span /><strong>Preparing your lesson…</strong><small>Connecting securely to the latest published version.</small></div>}
+          {apiReady && <iframe
+            key={frameKey}
+            title="Cobots: Robots as Teammates course"
+            src="/scorm/cobots/indexAPI.html"
+            allow="autoplay; clipboard-write; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => setFrameReady(true)}
+          />}
+        </div>
+      </section>
+
+      <footer className="student-rise-statusbar">
+        <div><span className={completed ? "is-complete" : ""}>{completed ? <CheckCircle2 size={17} /> : <Activity size={17} />}</span><p><strong>{status}</strong><small>Progress is saved on this browser through BIOPHLO.</small></p></div>
+        <div><RefreshCw size={16} /><p><strong>Always current</strong><small>Ola's latest published course update loads here automatically.</small></p></div>
+        <button className="student-button student-button--soft" type="button" onClick={() => { setFrameReady(false); setFrameKey((value) => value + 1); }}><RefreshCw size={15} /> Reload lesson</button>
+      </footer>
+    </div>
+  );
+}
+
 function ProgressPage({ page }: StudentPageProps) {
   const [period, setPeriod] = useState("Last 30 days");
+  const studentCourses = resolveStudentCourses();
   const month = [42, 25, 55, 30, 72, 49, 86, 51, 66, 94, 61, 78];
   return <><PageHeading page={page} action={<select value={period} onChange={(event) => setPeriod(event.target.value)} aria-label="Progress reporting period"><option>Last 7 days</option><option>Last 30 days</option><option>This year</option></select>} />
     <section className="student-progress-hero"><div><p className="student-eyebrow">Learning momentum</p><h2>Strong and consistent</h2><p>You studied on 18 of the last 30 days. That is four more active days than your previous period.</p><div className="student-progress-hero__legend"><span><i /> Focused minutes</span><strong>14h 22m total</strong></div></div><div className="student-spark-chart">{month.map((height, index) => <span key={index}><i style={{ height: `${height}%` }} /></span>)}</div><div className="student-progress-hero__score"><ProgressRing value={84} size={116} /><strong>Momentum score</strong><span>Up 6 points</span></div></section>
     <div className="student-metrics-grid"><Metric icon={<Clock3 />} value="4h 07m" label="Study time" helper="This week" /><Metric icon={<CheckCircle2 />} value="23" label="Lessons completed" helper="Last 30 days" /><Metric icon={<Target />} value="86%" label="Average score" helper="+4% from August" /><Metric icon={<Zap />} value="7 days" label="Current streak" helper="Best: 12 days" /></div>
-    <div className="student-analytics-grid"><section className="student-panel"><div className="student-panel__head"><div><p className="student-eyebrow">Course progress</p><h2>Completion by course</h2></div><Link className="student-text-link" to="/student/courses">Open courses</Link></div><div className="student-course-progress-list">{courses.map((course) => <div key={course.id}><CourseCover course={course} /><div><strong>{course.title}</strong><span>{course.progress === 100 ? "Completed" : `${course.progress}% complete`}</span><ProgressBar value={course.progress} /></div><b>{course.progress}%</b></div>)}</div></section><section className="student-panel"><div className="student-panel__head"><div><p className="student-eyebrow">Competency</p><h2>Topic mastery</h2></div><Info size={18} /></div><div className="student-mastery-list">{[["Cell structure",92],["Membrane transport",81],["Genetics",76],["Scientific skills",88],["Plant systems",95]].map(([label, value]) => <div key={label}><span><strong>{label}</strong><b>{value}%</b></span><ProgressBar value={Number(value)} /></div>)}</div><div className="student-insight"><Sparkles size={19} /><p><strong>Your next best focus</strong><span>One short review of active transport could raise your membrane mastery.</span></p></div></section></div>
+    <div className="student-analytics-grid"><section className="student-panel"><div className="student-panel__head"><div><p className="student-eyebrow">Course progress</p><h2>Completion by course</h2></div><Link className="student-text-link" to="/student/courses">Open courses</Link></div><div className="student-course-progress-list">{studentCourses.map((course) => <div key={course.id}><CourseCover course={course} /><div><strong>{course.title}</strong><span>{course.progress === 100 ? "Completed" : `${course.progress}% complete`}</span><ProgressBar value={course.progress} /></div><b>{course.progress}%</b></div>)}</div></section><section className="student-panel"><div className="student-panel__head"><div><p className="student-eyebrow">Competency</p><h2>Topic mastery</h2></div><Info size={18} /></div><div className="student-mastery-list">{[["Cell structure",92],["Membrane transport",81],["Genetics",76],["Scientific skills",88],["Plant systems",95]].map(([label, value]) => <div key={label}><span><strong>{label}</strong><b>{value}%</b></span><ProgressBar value={Number(value)} /></div>)}</div><div className="student-insight"><Sparkles size={19} /><p><strong>Your next best focus</strong><span>One short review of active transport could raise your membrane mastery.</span></p></div></section></div>
     <section className="student-panel student-history-panel"><div className="student-panel__head"><div><p className="student-eyebrow">Recent activity</p><h2>Learning history</h2></div><button className="student-button student-button--soft"><Download size={15} /> Export progress</button></div><div className="student-activity-timeline"><div><span><Play /></span><p><strong>Completed “The nucleus and genetic control”</strong><small>Cell Structure and Function · Today, 09:12</small></p><b>+12 min</b></div><div><span><Target /></span><p><strong>Scored 92% on Cell anatomy assessment</strong><small>11 of 12 answers correct · 10 Sep</small></p><b>Passed</b></div><div><span><BookOpen /></span><p><strong>Completed Genetics module 2</strong><small>Genetics and Inheritance · 8 Sep</small></p><b>+1 module</b></div><div><span><Award /></span><p><strong>Earned Cell Explorer badge</strong><small>Achievement · 7 Sep</small></p><b>Unlocked</b></div></div></section>
   </>;
 }
@@ -404,12 +495,13 @@ function AttemptsPage({ page }: StudentPageProps) {
 
 function AchievementsPage({ page }: StudentPageProps) {
   const [filter, setFilter] = useState("All");
+  const studentCourses = resolveStudentCourses();
   const visible = filter === "All" ? badges : badges.filter((badge) => filter === "Earned" ? badge.earned : !badge.earned);
   return <><PageHeading page={page} />
     <section className="student-achievement-hero"><div className="student-achievement-orbit"><span>🏆</span><i /><i /><i /></div><div><p className="student-eyebrow">Achievement level 4</p><h2>Knowledge is becoming a habit.</h2><p>You’ve earned 4 of 8 current badges. Two more focused lessons unlock your next milestone.</p><div className="student-level-progress"><ProgressBar value={72} /><span><strong>1,440 XP</strong><b>2,000 XP to level 5</b></span></div></div><div className="student-achievement-stats"><span><strong>4</strong>earned</span><span><strong>3</strong>this month</span><span><strong>72%</strong>next level</span></div></section>
     <div className="student-section-head"><div><h2>Badge collection</h2><p>Milestones from your learning activity.</p></div><div className="student-segmented">{["All","Earned","In progress"].map((item) => <button className={filter === item ? "is-active" : ""} onClick={() => setFilter(item)} key={item}>{item}</button>)}</div></div>
     <div className="student-badge-grid">{visible.map((badge) => <article className={`student-badge-card ${badge.earned ? "is-earned" : "is-locked"}`} key={badge.name}><span className={`student-badge-card__mark student-badge-card__mark--${badge.color}`}>{badge.earned ? badge.icon : <Lock size={23} />}</span><div><span>{badge.earned ? "Earned" : "In progress"}</span><h3>{badge.name}</h3><p>{badge.detail}</p></div>{badge.earned ? <small><CheckCircle2 size={14} /> {badge.date}</small> : <div className="student-badge-card__progress"><ProgressBar value={badge.progress ?? 0} /><small>{badge.progress}% complete</small></div>}</article>)}</div>
-    <section className="student-panel student-next-achievement"><div><p className="student-eyebrow">Closest milestone</p><h2>Course finisher</h2><p>Complete one more course to add this badge to your collection.</p></div><div className="student-next-achievement__courses">{courses.slice(0,3).map((course) => <span key={course.id}><i className={course.progress === 100 ? "is-done" : ""}>{course.progress === 100 ? <Check /> : `${course.progress}%`}</i><b>{course.title}</b></span>)}</div><Link className="student-button student-button--primary" to="/student/courses">Continue a course</Link></section>
+    <section className="student-panel student-next-achievement"><div><p className="student-eyebrow">Closest milestone</p><h2>Course finisher</h2><p>Complete one more course to add this badge to your collection.</p></div><div className="student-next-achievement__courses">{studentCourses.slice(0,3).map((course) => <span key={course.id}><i className={course.progress === 100 ? "is-done" : ""}>{course.progress === 100 ? <Check /> : `${course.progress}%`}</i><b>{course.title}</b></span>)}</div><Link className="student-button student-button--primary" to="/student/courses">Continue a course</Link></section>
   </>;
 }
 
@@ -689,6 +781,7 @@ function StudentPageBody({ page }: StudentPageProps) {
     case "student-courses": return <CoursesPage page={page} />;
     case "student-course-details": return <CourseDetailsPage page={page} />;
     case "course-player": return <CoursePlayerPage />;
+    case "rise-cobots-player": return <RiseCobotsPlayerPage />;
     case "course-modules": return <ModulesPage page={page} />;
     case "progress-results": return <ProgressPage page={page} />;
     case "attempts-scores": return <AttemptsPage page={page} />;
@@ -715,5 +808,5 @@ function StudentPageBody({ page }: StudentPageProps) {
 }
 
 export function StudentPage({ page }: StudentPageProps) {
-  return <StudentLayout page={page} fullBleed={page.id === "course-player"}><StudentPageBody page={page} /></StudentLayout>;
+  return <StudentLayout page={page} fullBleed={page.id === "course-player" || page.id === "rise-cobots-player"}><StudentPageBody page={page} /></StudentLayout>;
 }

@@ -58,6 +58,7 @@ const studentSeeds: PageSeed[] = [
   ["student-courses", "My courses", "/student/courses", "Learning", "listing", "All active, saved, and completed courses."],
   ["student-course-details", "My course details", "/student/courses/cell-structure-and-function", "Learning", "detail", "Course progress, modules, assessments, and resources."],
   ["course-player", "Course player", "/student/learn/cell-structure-and-function", "Learning", "player", "Watch lessons, read transcripts, take notes, and move through the course."],
+  ["rise-cobots-player", "Cobots: Robots as Teammates", "/student/learn/cobots-robots-as-teammates", "Learning", "player", "Complete Ola's connected microlearning course inside your BIOPHLO dashboard."],
   ["course-modules", "Course modules and lessons", "/student/courses/cell-structure-and-function/modules", "Learning", "listing", "A complete view of modules, lessons, and completion state."],
   ["progress-results", "Progress and results", "/student/progress", "Progress", "analytics", "Track course completion, study time, and learning trends."],
   ["attempts-scores", "Attempts and scores", "/student/attempts", "Progress", "analytics", "Review quiz and assessment attempts in detail."],

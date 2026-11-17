@@ -38,7 +38,7 @@ export const studentNavigation: StudentNavGroup[] = [
         label: "My courses",
         path: "/student/courses",
         icon: BookOpen,
-        match: ["student-courses", "student-course-details", "course-modules", "course-player"],
+        match: ["student-courses", "student-course-details", "course-modules", "course-player", "rise-cobots-player"],
       },
       { label: "Saved resources", path: "/student/saved", icon: Library, match: ["saved-resources"] },
     ],
@@ -87,9 +87,28 @@ export type Course = {
   nextLesson: string;
   lastActive: string;
   accent: string;
+  playerPath?: string;
+  connected?: boolean;
 };
 
 export const courses: Course[] = [
+  {
+    id: "cobots-robots-as-teammates",
+    title: "Cobots: Robots as Teammates",
+    subject: "Robotics",
+    level: "Microlearning",
+    instructor: "Ola Sammakah",
+    image: "/assets/course-cobots.webp",
+    progress: 0,
+    status: "Not started",
+    lessons: 1,
+    duration: "Microlearning",
+    nextLesson: "Begin the connected lesson",
+    lastActive: "New",
+    accent: "#087f89",
+    playerPath: "/student/learn/cobots-robots-as-teammates",
+    connected: true,
+  },
   {
     id: "cell-structure-and-function",
     title: "Cell Structure and Function",
