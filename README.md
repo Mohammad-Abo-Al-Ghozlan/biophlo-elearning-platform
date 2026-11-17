@@ -1,6 +1,6 @@
 # BIOPHLO E-learning Platform
 
-Production-oriented, frontend-only implementation of the BIOPHLO learning platform. It contains the complete 134-page product surface defined in the supplied page plan: 37 public pages, 25 learner pages, and 72 administration pages.
+Production-oriented, frontend-only implementation of the BIOPHLO learning platform. It contains 135 product pages: 37 public pages, 26 learner pages, and 72 administration pages. The additional learner page hosts the connected **Cobots: Robots as Teammates** SCORM microlearning course inside the BIOPHLO dashboard.
 
 ## Run locally
 
@@ -28,6 +28,7 @@ npm run preview
 - Typed route inventory in `src/data/pageInventory.ts`
 - Reusable modal, toast, navigation, table, form, and status patterns
 - Local browser persistence for interactive drafts and preferences
+- Connected SCORM 2004 runtime for the Cobots microlearning course, with browser-local resume and progress state
 - Responsive layouts and keyboard-accessible interactive controls
 - Static bundled assets; no API server, database, authentication service, or other backend code
 

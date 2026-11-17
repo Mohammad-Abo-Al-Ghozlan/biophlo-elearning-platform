@@ -484,7 +484,8 @@
 .student-course-cover > span { position: absolute; left: 11px; bottom: 10px; z-index: 1; padding: 4px 7px; border-radius: 5px; background: rgba(255,255,255,.92); color: var(--student-ink); font-size: 9px; font-weight: 800; }
 .student-course-card__body { padding: 15px; }
 .student-course-card__topline { display: flex; align-items: center; justify-content: space-between; }
-.student-course-card__topline .student-icon-button { width: 29px; height: 29px; border: 0; }
+.student-course-card__topline .student-icon-button { width: 29px; height: 29px; margin-left: auto; border: 0; }
+.student-connected-label { display: inline-flex; align-items: center; gap: 4px; margin-left: 7px; border: 1px solid #b8dedb; border-radius: 999px; padding: 4px 7px; background: #edf9f7; color: var(--student-teal-dark); font-size: 7.5px; font-weight: 850; text-transform: uppercase; letter-spacing: .05em; }
 .student-course-card h2 { min-height: 42px; margin: 7px 0 2px; color: var(--student-ink-deep); font-size: 17px; line-height: 1.18; letter-spacing: -.025em; }
 .student-course-card__body > p { margin: 0; color: var(--student-muted); font-size: 10.5px; }
 .student-course-card__stats { display: flex; gap: 14px; margin: 13px 0; color: #6d838d; font-size: 9.5px; }
@@ -686,6 +687,26 @@
 .student-player-modules section > button > div { display: grid; }
 .student-player-modules section > button strong { font-size: 9.5px; }
 .student-player-modules section > button small { color: var(--student-muted); font-size: 8px; }
+
+/* Connected Rise course */
+.student-rise-player { min-height: calc(100vh - 68px); background: #eaf1f2; }
+.student-rise-coursebar .student-rise-live { justify-self: end; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(108,211,203,.35); border-radius: 999px; padding: 6px 10px; background: rgba(72,184,173,.12); color: #8fe3dc; font-size: 8.5px; font-weight: 800; }
+.student-rise-stage { min-height: calc(100vh - 196px); padding: 18px; background: linear-gradient(145deg,#e4eeee,#f4f8f8); }
+.student-rise-frame-shell { position: relative; width: min(100%,1280px); min-height: 720px; margin: 0 auto; overflow: hidden; border: 1px solid #bfd2d4; border-radius: 13px; background: #fff; box-shadow: 0 16px 38px rgba(5,45,56,.12); }
+.student-rise-frame-shell iframe { width: 100%; height: max(720px,calc(100vh - 216px)); display: block; border: 0; background: #fff; opacity: 0; transition: opacity .18s ease; }
+.student-rise-frame-shell.is-ready iframe { opacity: 1; }
+.student-rise-loading { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: #fff; color: var(--student-ink); text-align: center; }
+.student-rise-loading > span { width: 42px; height: 42px; border: 3px solid #d7e9e8; border-top-color: var(--student-teal); border-radius: 50%; animation: student-spin .9s linear infinite; }
+.student-rise-loading strong { margin-top: 5px; font-size: 13px; }
+.student-rise-loading small { color: var(--student-muted); font-size: 9px; }
+.student-rise-statusbar { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 18px; padding: 15px 22px; border-top: 1px solid var(--student-border); background: #fff; }
+.student-rise-statusbar > div { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.student-rise-statusbar > div > span,
+.student-rise-statusbar > div > svg { width: 31px; height: 31px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; padding: 7px; background: var(--student-teal-soft); color: var(--student-teal-dark); }
+.student-rise-statusbar > div > span.is-complete { background: #e4f6eb; color: #1d8353; }
+.student-rise-statusbar p { min-width: 0; display: grid; gap: 2px; margin: 0; }
+.student-rise-statusbar strong { font-size: 9.5px; }
+.student-rise-statusbar small { overflow: hidden; color: var(--student-muted); font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Analytics */
 .student-progress-hero { display: grid; grid-template-columns: minmax(270px,1fr) minmax(300px,1.4fr) 170px; align-items: center; gap: 28px; padding: 25px; border-radius: 15px; background: var(--student-brand-b); color: #fff; }
@@ -1406,6 +1427,7 @@
   .student-session-list article time { display: none; }
   .student-player--sidebar .student-player__main { margin-right: 0; }
   .student-player__sidebar { top: 68px; z-index: 50; box-shadow: -10px 0 40px rgba(3,35,47,.18); }
+  .student-rise-statusbar { grid-template-columns: 1fr 1fr; }.student-rise-statusbar > button { grid-column: 1/-1; justify-self: end; }
 }
 
 @media (max-width: 760px) {
@@ -1452,6 +1474,11 @@
   .student-player__coursebar { grid-template-columns: 1fr auto; padding-inline: 13px; }
   .student-player__coursebar > div { display: none; }
   .student-player__coursebar > button { padding-inline: 10px; }
+  .student-rise-coursebar .student-rise-live { font-size: 0; padding: 7px; }
+  .student-rise-stage { min-height: calc(100vh - 166px); padding: 8px; }
+  .student-rise-frame-shell { min-height: 610px; border-radius: 7px; }
+  .student-rise-frame-shell iframe { height: max(610px,calc(100vh - 150px)); }
+  .student-rise-statusbar { grid-template-columns: 1fr; padding: 14px; }.student-rise-statusbar > button { grid-column: auto; width: 100%; }
   .student-learning-stage { min-height: 330px; padding: 13px; }
   .student-video-stage { border-radius: 3px; }
   .student-video-stage__center { width: 54px; height: 54px; }
