@@ -38,7 +38,7 @@ export const studentNavigation: StudentNavGroup[] = [
         label: "My courses",
         path: "/student/courses",
         icon: BookOpen,
-        match: ["student-courses", "student-course-details", "course-modules", "course-player", "rise-cobots-player"],
+        match: ["student-courses", "student-course-details", "course-modules", "course-player", "rise-cobots-player", "rise-digital-citizenship-player"],
       },
       { label: "Saved resources", path: "/student/saved", icon: Library, match: ["saved-resources"] },
     ],
@@ -92,6 +92,23 @@ export type Course = {
 };
 
 export const courses: Course[] = [
+  {
+    id: "digital-citizenship-for-schools",
+    title: "Digital Citizenship for Schools",
+    subject: "Digital citizenship",
+    level: "School course",
+    instructor: "Ola Sammakah",
+    image: "/assets/hero-student.webp",
+    progress: 0,
+    status: "Not started",
+    lessons: 0,
+    duration: "Multi-lesson course",
+    nextLesson: "Begin the connected course",
+    lastActive: "New",
+    accent: "#167785",
+    playerPath: "/student/learn/digital-citizenship-for-schools",
+    connected: true,
+  },
   {
     id: "cobots-robots-as-teammates",
     title: "Cobots: Robots as Teammates",
