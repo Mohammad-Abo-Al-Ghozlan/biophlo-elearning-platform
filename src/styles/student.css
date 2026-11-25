@@ -699,11 +699,12 @@
 .student-rise-toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; flex: 0 0 auto; border: 1px solid #b9d4d4; border-radius: 9px; padding: 8px 12px; background: #fff; color: var(--student-ink-deep); font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
 .student-rise-toolbar button:hover { border-color: var(--student-teal); color: var(--student-teal-dark); }
 .student-rise-toolbar button:focus-visible { outline: 3px solid var(--student-amber); outline-offset: 2px; }
-.student-rise-stage:fullscreen { width: 100%; height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; background: #fff; }
-.student-rise-stage:fullscreen .student-rise-toolbar { width: 100%; min-height: 52px; flex: 0 0 52px; margin: 0; padding: 0 18px; background: var(--student-ink-deep); color: #fff; }
-.student-rise-stage:fullscreen .student-rise-toolbar button { border-color: rgba(255,255,255,.45); background: transparent; color: #fff; }
-.student-rise-stage:fullscreen .student-rise-frame-shell { width: 100%; height: calc(100% - 52px); min-height: 0; flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; }
-.student-rise-stage:fullscreen .student-rise-frame-shell iframe { height: 100%; min-height: 0; }
+.student-rise-stage:is(:fullscreen,.is-expanded) { width: 100%; height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 0; background: #fff; }
+.student-rise-stage.is-expanded { position: fixed; z-index: 10000; inset: 0; }
+.student-rise-stage:is(:fullscreen,.is-expanded) .student-rise-toolbar { width: 100%; min-height: 52px; flex: 0 0 52px; margin: 0; padding: 0 18px; background: var(--student-ink-deep); color: #fff; }
+.student-rise-stage:is(:fullscreen,.is-expanded) .student-rise-toolbar button { border-color: rgba(255,255,255,.45); background: transparent; color: #fff; }
+.student-rise-stage:is(:fullscreen,.is-expanded) .student-rise-frame-shell { width: 100%; height: calc(100% - 52px); min-height: 0; flex: 1 1 auto; border: 0; border-radius: 0; box-shadow: none; }
+.student-rise-stage:is(:fullscreen,.is-expanded) .student-rise-frame-shell iframe { height: 100%; min-height: 0; }
 .student-rise-frame-shell { position: relative; width: min(100%,1280px); min-height: 720px; margin: 0 auto; overflow: hidden; border: 1px solid #bfd2d4; border-radius: 13px; background: #fff; box-shadow: 0 16px 38px rgba(5,45,56,.12); }
 .student-rise-frame-shell iframe { width: 100%; height: max(720px,calc(100vh - 216px)); display: block; border: 0; background: #fff; opacity: 0; transition: opacity .18s ease; }
 .student-rise-frame-shell.is-ready iframe { opacity: 1; }
