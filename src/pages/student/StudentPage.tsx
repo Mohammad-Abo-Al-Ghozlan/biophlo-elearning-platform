@@ -66,6 +66,7 @@ import {
 import { Link } from "react-router-dom";
 import {
   COBOTS_SCORM_STORAGE_KEY,
+  DIGITAL_CITIZENSHIP_SCORM_STORAGE_KEY,
   createScorm2004Runtime,
   readScorm2004Snapshot,
 } from "../../lib/scorm2004Runtime";
@@ -98,17 +99,19 @@ type StudentPageProps = { page: PageDefinition };
 type Toast = { title: string; detail?: string; tone?: "success" | "warning" | "info" } | null;
 
 const resolveStudentCourses = () => {
-  const cobots = readScorm2004Snapshot(COBOTS_SCORM_STORAGE_KEY);
   return courses.map((course) => {
-    if (course.id !== "cobots-robots-as-teammates") return course;
-    const completed = cobots.completionStatus === "completed" || cobots.successStatus === "passed";
-    const started = completed || cobots.progressPercent > 0 || Boolean(cobots.location) || Boolean(cobots.updatedAt);
+    const storageKey = course.id === "cobots-robots-as-teammates" ? COBOTS_SCORM_STORAGE_KEY
+      : course.id === "digital-citizenship-for-schools" ? DIGITAL_CITIZENSHIP_SCORM_STORAGE_KEY : null;
+    if (!storageKey) return course;
+    const snapshot = readScorm2004Snapshot(storageKey);
+    const completed = snapshot.completionStatus === "completed" || snapshot.successStatus === "passed";
+    const started = completed || snapshot.progressPercent > 0 || Boolean(snapshot.location) || Boolean(snapshot.updatedAt);
     return {
       ...course,
-      progress: completed ? 100 : cobots.progressPercent,
+      progress: completed ? 100 : snapshot.progressPercent,
       status: completed ? "Completed" as const : started ? "In progress" as const : "Not started" as const,
-      nextLesson: completed ? "Review connected course" : started ? "Continue connected lesson" : "Begin the connected lesson",
-      lastActive: cobots.updatedAt ? "Recently" : course.lastActive,
+      nextLesson: completed ? "Review connected course" : started ? "Continue connected course" : "Begin the connected course",
+      lastActive: snapshot.updatedAt ? "Recently" : course.lastActive,
     };
   });
 };
@@ -286,7 +289,7 @@ function CoursesPage({ page }: StudentPageProps) {
           <div className="student-course-card__body">
             <div className="student-course-card__topline"><span className={`student-status student-status--${course.status.toLowerCase().replaceAll(" ", "-")}`}>{course.status}</span>{course.connected && <span className="student-connected-label"><RefreshCw size={11} /> Live-synced</span>}<button className="student-icon-button" aria-label={`More options for ${course.title}`}><MoreHorizontal size={18} /></button></div>
             <h2>{course.title}</h2><p>{course.instructor}</p>
-            <div className="student-course-card__stats"><span><BookOpen size={15} /> {course.lessons} lessons</span><span><Clock3 size={15} /> {course.duration}</span></div>
+            <div className="student-course-card__stats"><span><BookOpen size={15} /> {course.lessons ? `${course.lessons} lessons` : "Lessons in Rise"}</span><span><Clock3 size={15} /> {course.duration}</span></div>
             <ProgressBar value={course.progress} /><div className="student-course-card__progress"><strong>{course.progress}%</strong><span>{course.progress === 100 ? "Course completed" : course.nextLesson}</span></div>
             <Link className={`student-button student-button--wide ${course.progress ? "student-button--primary" : "student-button--soft"}`} to={courseDestination(course)}>{course.progress === 100 ? "Review course" : course.progress ? "Continue learning" : "Start course"}<ArrowRight size={16} /></Link>
           </div>
@@ -410,13 +413,16 @@ function CoursePlayerPage() {
   );
 }
 
-function RiseCobotsPlayerPage() {
-  const [snapshot, setSnapshot] = useState(() => readScorm2004Snapshot(COBOTS_SCORM_STORAGE_KEY));
+function RiseConnectedPlayerPage({ courseId }: { courseId: "cobots-robots-as-teammates" | "digital-citizenship-for-schools" }) {
+  const course = courses.find((item) => item.id === courseId)!;
+  const storageKey = courseId === "cobots-robots-as-teammates" ? COBOTS_SCORM_STORAGE_KEY : DIGITAL_CITIZENSHIP_SCORM_STORAGE_KEY;
+  const launchUrl = courseId === "cobots-robots-as-teammates" ? "/scorm/cobots/indexAPI.html" : "/scorm/digital-citizenship/indexAPI.html";
+  const [snapshot, setSnapshot] = useState(() => readScorm2004Snapshot(storageKey));
   const [frameReady, setFrameReady] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
   const [runtime] = useState(() => createScorm2004Runtime({
-    storageKey: COBOTS_SCORM_STORAGE_KEY,
+    storageKey,
     learnerId: "BIO-LH-2026",
     learnerName: "Hassan, Layla",
     onCommit: setSnapshot,
@@ -441,17 +447,17 @@ function RiseCobotsPlayerPage() {
     <div className="student-rise-player">
       <div className="student-player__coursebar student-rise-coursebar">
         <Link to="/student/courses"><ArrowLeft size={17} /> Exit course</Link>
-        <div><span>Cobots: Robots as Teammates</span><ProgressBar value={snapshot.progressPercent} /><b>{snapshot.progressPercent}%</b></div>
-        <span className="student-rise-live"><RefreshCw size={13} /> Live-synced lesson</span>
+        <div><span>{course.title}</span><ProgressBar value={snapshot.progressPercent} /><b>{snapshot.progressPercent}%</b></div>
+        <span className="student-rise-live"><RefreshCw size={13} /> Connected Rise course</span>
       </div>
 
-      <section className="student-rise-stage" aria-label="Cobots connected course player">
+      <section className="student-rise-stage" aria-label={`${course.title} connected course player`}>
         <div className={`student-rise-frame-shell ${frameReady ? "is-ready" : ""}`}>
-          {!frameReady && <div className="student-rise-loading" role="status"><span /><strong>Preparing your lesson…</strong><small>Connecting securely to the latest published version.</small></div>}
+          {!frameReady && <div className="student-rise-loading" role="status"><span /><strong>Preparing your course…</strong><small>Connecting to the latest published version.</small></div>}
           {apiReady && <iframe
             key={frameKey}
-            title="Cobots: Robots as Teammates course"
-            src="/scorm/cobots/indexAPI.html"
+            title={`${course.title} course`}
+            src={launchUrl}
             allow="autoplay; clipboard-write; fullscreen"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"
@@ -463,7 +469,7 @@ function RiseCobotsPlayerPage() {
       <footer className="student-rise-statusbar">
         <div><span className={completed ? "is-complete" : ""}>{completed ? <CheckCircle2 size={17} /> : <Activity size={17} />}</span><p><strong>{status}</strong><small>Progress is saved on this browser through BIOPHLO.</small></p></div>
         <div><RefreshCw size={16} /><p><strong>Always current</strong><small>Ola's latest published course update loads here automatically.</small></p></div>
-        <button className="student-button student-button--soft" type="button" onClick={() => { setFrameReady(false); setFrameKey((value) => value + 1); }}><RefreshCw size={15} /> Reload lesson</button>
+        <button className="student-button student-button--soft" type="button" onClick={() => { setFrameReady(false); setFrameKey((value) => value + 1); }}><RefreshCw size={15} /> Reload course</button>
       </footer>
     </div>
   );
@@ -781,7 +787,8 @@ function StudentPageBody({ page }: StudentPageProps) {
     case "student-courses": return <CoursesPage page={page} />;
     case "student-course-details": return <CourseDetailsPage page={page} />;
     case "course-player": return <CoursePlayerPage />;
-    case "rise-cobots-player": return <RiseCobotsPlayerPage />;
+    case "rise-cobots-player": return <RiseConnectedPlayerPage courseId="cobots-robots-as-teammates" />;
+    case "rise-digital-citizenship-player": return <RiseConnectedPlayerPage courseId="digital-citizenship-for-schools" />;
     case "course-modules": return <ModulesPage page={page} />;
     case "progress-results": return <ProgressPage page={page} />;
     case "attempts-scores": return <AttemptsPage page={page} />;
@@ -808,5 +815,5 @@ function StudentPageBody({ page }: StudentPageProps) {
 }
 
 export function StudentPage({ page }: StudentPageProps) {
-  return <StudentLayout page={page} fullBleed={page.id === "course-player" || page.id === "rise-cobots-player"}><StudentPageBody page={page} /></StudentLayout>;
+  return <StudentLayout page={page} fullBleed={page.id === "course-player" || page.id === "rise-cobots-player" || page.id === "rise-digital-citizenship-player"}><StudentPageBody page={page} /></StudentLayout>;
 }

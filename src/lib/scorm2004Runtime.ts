@@ -1,6 +1,7 @@
 export type Scorm2004Values = Record<string, string>;
 
 export const COBOTS_SCORM_STORAGE_KEY = "biophlo-scorm-cobots-v1";
+export const DIGITAL_CITIZENSHIP_SCORM_STORAGE_KEY = "biophlo-scorm-digital-citizenship-v1";
 
 export type Scorm2004Snapshot = {
   completionStatus: string;
