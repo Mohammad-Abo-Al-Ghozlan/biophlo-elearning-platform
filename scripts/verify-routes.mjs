@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../src/data/pageInventory.ts", import.meta.url), "utf8");
-const expected = { public: 37, student: 26, admin: 72 };
+const expected = { public: 37, student: 27, admin: 72 };
 const routes = [];
 
 for (const [area, expectedCount] of Object.entries(expected)) {
