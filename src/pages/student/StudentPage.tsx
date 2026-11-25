@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   Activity,
   AlarmClock,
@@ -38,10 +38,12 @@ import {
   Lock,
   LockKeyhole,
   Mail,
+  Maximize2,
   MapPin,
   MessageCircle,
   MessageCircleMore,
   MoreHorizontal,
+  Minimize2,
   Paperclip,
   Pause,
   Pencil,
@@ -421,6 +423,9 @@ function RiseConnectedPlayerPage({ courseId }: { courseId: "cobots-robots-as-tea
   const [frameReady, setFrameReady] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [frameKey, setFrameKey] = useState(0);
+  const stageRef = useRef<HTMLElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState("");
   const [runtime] = useState(() => createScorm2004Runtime({
     storageKey,
     learnerId: "BIO-LH-2026",
@@ -440,6 +445,22 @@ function RiseConnectedPlayerPage({ courseId }: { courseId: "cobots-robots-as-tea
     };
   }, [runtime]);
 
+  useEffect(() => {
+    const updateFullscreen = () => setExpanded(document.fullscreenElement === stageRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    setFullscreenError("");
+    try {
+      if (document.fullscreenElement === stageRef.current) await document.exitFullscreen();
+      else if (stageRef.current) await stageRef.current.requestFullscreen();
+    } catch {
+      setFullscreenError("Full screen is unavailable in this browser. Try opening the course in another browser.");
+    }
+  };
+
   const completed = snapshot.completionStatus === "completed" || snapshot.successStatus === "passed";
   const status = completed ? "Completed" : snapshot.updatedAt ? "In progress" : "Ready to begin";
 
@@ -451,7 +472,17 @@ function RiseConnectedPlayerPage({ courseId }: { courseId: "cobots-robots-as-tea
         <span className="student-rise-live"><RefreshCw size={13} /> Connected Rise course</span>
       </div>
 
-      <section className="student-rise-stage" aria-label={`${course.title} connected course player`}>
+      <section ref={stageRef} className="student-rise-stage" aria-label={`${course.title} connected course player`}>
+        <div className="student-rise-toolbar">
+          <span>{course.title}</span>
+          <div>
+            {fullscreenError && <span role="alert">{fullscreenError}</span>}
+            <button type="button" onClick={toggleFullscreen} aria-label={expanded ? "Exit full screen" : "Expand course to full screen"} title={expanded ? "Exit full screen (Esc)" : "Expand course to full screen"}>
+              {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {expanded ? "Exit full screen" : "Full screen"}
+            </button>
+          </div>
+        </div>
         <div className={`student-rise-frame-shell ${frameReady ? "is-ready" : ""}`}>
           {!frameReady && <div className="student-rise-loading" role="status"><span /><strong>Preparing your course…</strong><small>Connecting to the latest published version.</small></div>}
           {apiReady && <iframe
