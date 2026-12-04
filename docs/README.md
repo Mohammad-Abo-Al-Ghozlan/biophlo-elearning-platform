@@ -1,6 +1,6 @@
 # Biophlo engineering documentation
 
-Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the initial database foundation, health checks, the C01 taxonomy API and the L01 draft course metadata API.
+Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the PostgreSQL and learner identity baseline alongside the module APIs below.
 
 | Document | Purpose |
 |---|---|
@@ -9,6 +9,9 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [F04 screen-action contract register](frontend/F04_SCREEN_ACTION_CONTRACT_REGISTER.md) | Route-level actions, editor fields, prototype persistence, proposed DTOs and endpoint ownership |
 | [Backend engineering handbook](Biophlo_Backend_Engineering_Handbook.pdf) | Recreated 69-task working register and release gates |
 | [Foundation system design](BACKEND_FOUNDATION_DESIGN.md) | F01 decisions, F02 trust boundaries, F03 gates, R01 runtime design |
+| [Database and API baseline](BACKEND_BASELINE_F05.md) | F05 ERDs, migration ownership, constraints, retention and API conventions |
+| [OpenAPI contract](API_BASELINE.openapi.json) | Health, public taxonomy and I01 identity endpoints |
+| [Learner identity](BACKEND_IDENTITY_I01.md) | I01 local browser flow, signup, verification, sessions and security boundaries |
 | [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
 | [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
 | [Course metadata API](BACKEND_COURSES_L01.md) | L01 draft course routes, field validation and I05 permissions handoff |

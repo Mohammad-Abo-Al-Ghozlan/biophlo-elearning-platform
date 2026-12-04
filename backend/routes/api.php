@@ -6,12 +6,15 @@ use App\Http\Controllers\CohortController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseLessonController;
 use App\Http\Controllers\CourseOutlineController;
+use App\Http\Controllers\CurrentIdentityController;
 use App\Http\Controllers\InboxNotificationController;
 use App\Http\Controllers\ManualBadgeAwardController;
 use App\Http\Controllers\NotificationTemplateController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\TaxonomyController;
+use App\Http\Middleware\AuthJsonResponse;
 use App\Http\Middleware\RequireAchievementPermission;
+use App\Http\Middleware\RequireActiveIdentity;
 use App\Http\Middleware\RequireCohortAccess;
 use App\Http\Middleware\RequireCourseManager;
 use App\Http\Middleware\RequireNotificationAccess;
@@ -20,9 +23,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health/ready', ReadinessController::class)->name('health.readiness');
 Route::get('/taxonomies', [TaxonomyController::class, 'index']);
+Route::get('/me', CurrentIdentityController::class)
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
+    ->name('identity.me');
 
 Route::prefix('me')
-    ->middleware(RequireNotificationAccess::class)
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', RequireNotificationAccess::class])
     ->controller(InboxNotificationController::class)
     ->group(function (): void {
         Route::get('/notifications', 'index');

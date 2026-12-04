@@ -1,0 +1,321 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BIOPHLO API baseline",
+    "version": "1.0.0",
+    "description": "Initial public and same-origin identity contract. Other domain APIs retain their separate module contracts. Every response carries a server-generated X-Request-ID."
+  },
+  "servers": [{ "url": "http://127.0.0.1:8000", "description": "Local Laravel service" }],
+  "security": [],
+  "paths": {
+    "/up": {
+      "get": {
+        "operationId": "checkLiveness",
+        "summary": "Check application liveness",
+        "responses": {
+          "200": { "description": "Application is running.", "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } } }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "operationId": "checkReadiness",
+        "summary": "Check database readiness",
+        "responses": {
+          "200": {
+            "description": "The runtime database connection is ready.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "const": "ok" } } } } }
+          },
+          "503": {
+            "description": "The service is not ready.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "type": "object", "required": ["status"], "properties": { "status": { "const": "unavailable" } } } } }
+          }
+        }
+      }
+    },
+    "/api/v1/taxonomies": {
+      "get": {
+        "operationId": "listTaxonomies",
+        "summary": "List active taxonomy values",
+        "parameters": [
+          { "name": "type", "in": "query", "schema": { "$ref": "#/components/schemas/TaxonomyType" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1 } },
+          { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Values ordered by type, sort order and slug, with pagination metadata.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "meta"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Taxonomy" } },
+                    "meta": { "$ref": "#/components/schemas/PageMeta" }
+                  }
+                }
+              }
+            }
+          },
+          "422": { "$ref": "#/components/responses/ValidationFailure" }
+        }
+      }
+    },
+    "/sanctum/csrf-cookie": {
+      "get": {
+        "operationId": "bootstrapCsrf",
+        "summary": "Initialize the browser session and CSRF cookie",
+        "responses": { "204": { "$ref": "#/components/responses/NoContent" } }
+      }
+    },
+    "/register": {
+      "post": {
+        "operationId": "registerLearner",
+        "summary": "Register a learner and send an email verification link",
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "email", "password", "password_confirmation"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string", "maxLength": 120 },
+                  "email": { "type": "string", "format": "email", "maxLength": 254 },
+                  "password": { "type": "string", "format": "password", "minLength": 12, "maxLength": 128, "writeOnly": true },
+                  "password_confirmation": { "type": "string", "format": "password", "writeOnly": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Learner created with an unverified session.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "const": "" } } }
+          },
+          "409": { "$ref": "#/components/responses/AlreadyAuthenticated" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "operationId": "signIn",
+        "summary": "Sign in and rotate the session",
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "additionalProperties": false,
+                "properties": {
+                  "email": { "type": "string", "format": "email", "maxLength": 254 },
+                  "password": { "type": "string", "format": "password", "maxLength": 128, "writeOnly": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in. MFA is not configured in I01.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "type": "object", "required": ["two_factor"], "properties": { "two_factor": { "const": false } } } } }
+          },
+          "409": { "$ref": "#/components/responses/AlreadyAuthenticated" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" }
+        }
+      }
+    },
+    "/logout": {
+      "post": {
+        "operationId": "signOut",
+        "summary": "Sign out and invalidate the current session",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" }
+        }
+      }
+    },
+    "/email/verify/{id}/{hash}": {
+      "get": {
+        "operationId": "verifyEmail",
+        "summary": "Verify the email for the current account from the signed link",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+          { "name": "hash", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "signature", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "expires", "in": "query", "required": true, "schema": { "type": "integer", "description": "Unix timestamp" } }
+        ],
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/Throttled" }
+        }
+      }
+    },
+    "/email/verification-notification": {
+      "post": {
+        "operationId": "resendEmailVerification",
+        "summary": "Request a new email verification link",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "responses": {
+          "202": { "description": "The notification was accepted.", "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } } },
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" }
+        }
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "getCurrentIdentity",
+        "summary": "Read the current verified identity",
+        "security": [{ "sessionCookie": [] }],
+        "responses": {
+          "200": {
+            "description": "Verified identity only. Role keys are not an authorization decision.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": { "data": { "$ref": "#/components/schemas/Identity" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "biophlo_session" } },
+    "headers": {
+      "RequestId": { "description": "Server-generated request correlation ID.", "schema": { "type": "string", "format": "uuid" } }
+    },
+    "parameters": {
+      "Csrf": {
+        "name": "X-XSRF-TOKEN",
+        "in": "header",
+        "description": "Use the URL-decoded XSRF-TOKEN cookie for mutations.",
+        "schema": { "type": "string" }
+      }
+    },
+    "responses": {
+      "NoContent": {
+        "description": "Completed without a response body.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } }
+      },
+      "Unauthenticated": {
+        "description": "No active browser session.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Forbidden": {
+        "description": "Identity, permission or verification requirement was not met.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "AlreadyAuthenticated": {
+        "description": "This route requires a guest session; sign out first.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "CsrfFailure": {
+        "description": "The CSRF check failed.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "ValidationFailure": {
+        "description": "Field validation failed, or the supplied credentials were not accepted.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } }
+      },
+      "Throttled": {
+        "description": "Too many requests; wait for Retry-After.",
+        "headers": {
+          "X-Request-ID": { "$ref": "#/components/headers/RequestId" },
+          "Retry-After": { "schema": { "type": "integer", "minimum": 0 } }
+        },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["message"],
+        "properties": { "message": { "type": "string" }, "code": { "type": "string" } }
+      },
+      "ValidationError": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Error" },
+          {
+            "type": "object",
+            "required": ["errors"],
+            "properties": { "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } } }
+          }
+        ]
+      },
+      "PageMeta": {
+        "type": "object",
+        "required": ["page", "per_page", "total"],
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "per_page": { "type": "integer", "minimum": 1, "maximum": 100 },
+          "total": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "TaxonomyType": { "enum": ["subjects", "categories", "curricula", "exam-boards", "grades", "levels"] },
+      "Taxonomy": {
+        "type": "object",
+        "required": ["id", "type", "name", "slug", "sort_order", "is_active"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "type": { "$ref": "#/components/schemas/TaxonomyType" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "sort_order": { "type": "integer" },
+          "is_active": { "type": "boolean" }
+        }
+      },
+      "Identity": {
+        "type": "object",
+        "required": ["id", "name", "email", "email_verified", "roles"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "email_verified": { "const": true },
+          "roles": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

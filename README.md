@@ -9,8 +9,9 @@ BIOPHLO brings public course discovery, a learner dashboard, and an administrati
 | Area | What works today |
 | --- | --- |
 | Frontend | 136 prototype routes: 37 public, 27 learner, and 72 admin. Built with React 19, TypeScript, Vite, and React Router. Most product workflows still use demo data or browser storage. |
-| Backend | Laravel 13 on PHP 8.4, PostgreSQL schema and migrations, liveness and readiness checks, and the [C01 taxonomy API](docs/BACKEND_TAXONOMY_C01.md). The database setup separates migration and runtime privileges. |
-| Taxonomies | The public API lists active subjects, categories, curricula, exam boards, grades, and levels. Admin CRUD is implemented but denies access until real authentication and permissions are connected. The frontend does not call the API yet. |
+| Backend | Laravel 13 on PHP 8.4, with a [PostgreSQL and API baseline](docs/BACKEND_BASELINE_F05.md), liveness/readiness checks, and separate runtime and migration roles. |
+| Identity | [Learner registration, sign-in, email verification and logout](docs/BACKEND_IDENTITY_I01.md) run locally with protected browser sessions. Frontend wiring, password reset, MFA and role policies are not complete. |
+| Content APIs | Public [taxonomy reads](docs/BACKEND_TAXONOMY_C01.md), plus capability-gated admin modules for courses, outlines, cohorts, badges and notifications. Production admin access remains gated on I05. |
 | Learning runtime | The learner workspace embeds two Articulate Rise SCORM 2004 demos: **Cobots: Robots as Teammates** and **Digital Citizenship for Schools**. Progress and resume are browser-local; managed runtime integration remains pending. |
 
 ## Run locally
@@ -41,7 +42,7 @@ php artisan migrate --database=pgsql_migrations
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Try `GET /up` for liveness, `GET /api/v1/health/ready` for database readiness, or `GET /api/v1/taxonomies?type=subjects` for taxonomy data. A fresh database has no taxonomy entries until data is added. The Vercel preview is the frontend, separate from this API.
+Try `GET /up` for liveness, `GET /api/v1/health/ready` for database readiness, or `GET /api/v1/taxonomies?type=subjects` for taxonomy data. For signup and sign-in, follow the [identity runbook](docs/BACKEND_IDENTITY_I01.md). The Vercel preview is the frontend, separate from this API.
 
 ## Checks and fixtures
 
