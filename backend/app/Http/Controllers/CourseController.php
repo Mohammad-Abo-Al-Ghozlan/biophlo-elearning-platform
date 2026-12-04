@@ -6,6 +6,8 @@ use App\Http\Requests\CourseWriteRequest;
 use App\Http\Resources\CourseResource;
 use App\Models\Course;
 use App\Models\Taxonomy;
+use App\Models\User;
+use App\Services\AccessPolicy;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -22,14 +24,19 @@ final class CourseController
 {
     public const ASSIGN_INSTRUCTOR = 'assign-course-instructor';
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, AccessPolicy $policies): JsonResponse
     {
         $paging = Validator::make($request->query(), [
             'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
             'per_page' => ['sometimes', 'required', 'integer', 'between:1,100'],
         ])->validate();
 
-        $page = Course::query()->with('taxonomies')->orderByDesc('updated_at')->orderByDesc('id')
+        $query = Course::query()->with('taxonomies')->orderByDesc('updated_at')->orderByDesc('id');
+        $actor = $request->user();
+        if ($actor instanceof User && ! $policies->allows($actor, 'manage-courses')) {
+            $query->whereIn('id', $policies->assignments($actor)->select('course_id'));
+        }
+        $page = $query
             ->paginate(perPage: (int) ($paging['per_page'] ?? 50), page: (int) ($paging['page'] ?? 1));
 
         return response()->json([
@@ -87,8 +94,8 @@ final class CourseController
     /** @param array<string, mixed> $fields */
     private function save(Course $course, array $fields): Course
     {
-        if (isset($fields['instructor_id'])) {
-            $fields['instructor_id'] = strtolower($fields['instructor_id']);
+        if (array_key_exists('instructor_id', $fields)) {
+            $fields['instructor_id'] = $fields['instructor_id'] === null ? null : strtolower($fields['instructor_id']);
             if ($fields['instructor_id'] !== $course->instructor_id
                 && Gate::denies(self::ASSIGN_INSTRUCTOR, [$fields['instructor_id'], $course])) {
                 throw ValidationException::withMessages(['instructor_id' => 'Select an eligible instructor.']);
@@ -101,6 +108,7 @@ final class CourseController
             }
         }
 
+        $priorInstructor = $course->instructor_id;
         $course->fill(Arr::only($fields, $course->getFillable()));
         $opens = $course->enrollment_opens_at;
         $closes = $course->enrollment_closes_at;
@@ -116,6 +124,17 @@ final class CourseController
             throw ValidationException::withMessages(['slug' => 'This course slug is already in use.']);
         }
 
+        if ($priorInstructor !== $course->instructor_id) {
+            if ($priorInstructor !== null) {
+                DB::table('biophlo.course_instructors')->where('course_id', $course->id)
+                    ->where('instructor_id', $priorInstructor)->delete();
+            }
+            if ($course->instructor_id !== null) {
+                DB::table('biophlo.course_instructors')->insertOrIgnore([
+                    'course_id' => $course->id, 'instructor_id' => $course->instructor_id,
+                ]);
+            }
+        }
         $this->saveTaxonomies($course, $fields);
 
         return $course->refresh()->load('taxonomies');

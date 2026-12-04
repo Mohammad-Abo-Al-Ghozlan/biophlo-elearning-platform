@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Auth\CreateLearner;
 use App\Infrastructure\Database\PrivateDatabaseSessionHandler;
 use App\Models\User;
+use App\Services\Identity\AccountTokens;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
@@ -13,7 +14,6 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Session;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -29,6 +29,10 @@ final class IdentityServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Fortify::createUsersUsing(CreateLearner::class);
+
+        RateLimiter::for('biophlo-api', static fn (Request $request): Limit => Limit::perMinute(120)->by(
+            hash('sha256', (string) ($request->user()?->getAuthIdentifier() ?? $request->ip())),
+        ));
 
         Session::extend('biophlo-database', static fn (Application $app): PrivateDatabaseSessionHandler => new PrivateDatabaseSessionHandler(
             DB::connection('pgsql'),
@@ -54,14 +58,24 @@ final class IdentityServiceProvider extends ServiceProvider
             (string) $request->user('web')?->getAuthIdentifier(),
         ));
 
-        VerifyEmail::createUrlUsing(static function (User $user): string {
-            $path = URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), [
-                'id' => $user->id,
-                'hash' => sha1($user->getEmailForVerification()),
-            ], absolute: false);
+        RateLimiter::for('biophlo-recovery', static function (Request $request): array {
+            $address = $request->input('email');
+            $address = is_string($address) ? Str::lower(trim(substr($address, 0, 254))) : '';
 
-            // Build email links from the configured origin, not this request's host.
-            return rtrim(Config::string('app.url'), '/').$path;
+            return [
+                Limit::perMinute(12)->by('ip:'.hash('sha256', (string) $request->ip())),
+                Limit::perMinute(5)->by('mail:'.hash('sha256', $address.'|'.(string) $request->ip())),
+            ];
         });
+        RateLimiter::for('biophlo-mfa', static function (Request $request): array {
+            $id = $request->user('web')?->getAuthIdentifier() ?? $request->session()->get('biophlo.mfa.pending.user');
+
+            return [
+                Limit::perMinute(15)->by('ip:'.hash('sha256', (string) $request->ip())),
+                Limit::perMinute(8)->by('factor:'.hash('sha256', (string) ($id ?? $request->ip()))),
+            ];
+        });
+
+        VerifyEmail::createUrlUsing(static fn (User $user): string => app(AccountTokens::class)->verificationUrl($user));
     }
 }

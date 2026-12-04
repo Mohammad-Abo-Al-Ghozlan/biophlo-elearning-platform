@@ -6,9 +6,11 @@ use App\Http\Controllers\CoursePrerequisiteController;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Tests\TestCase;
+use PHPUnit\Framework\Attributes\Group;
+use Tests\PostgresTestCase;
 
-final class CoursePrerequisiteAuthorizationTest extends TestCase
+#[Group('postgres')]
+final class CoursePrerequisiteAuthorizationTest extends PostgresTestCase
 {
     public function test_prerequisite_and_audit_routes_fail_closed_without_scoped_grants(): void
     {
@@ -20,7 +22,7 @@ final class CoursePrerequisiteAuthorizationTest extends TestCase
         foreach ($routes as [$method, $url]) {
             $this->json($method, $url)->assertUnauthorized();
         }
-        $actor = (new User)->forceFill(['id' => (string) Str::uuid7(), 'status' => 'active', 'email_verified_at' => now()]);
+        $actor = $this->fixtureUser();
         $this->actingAs($actor);
         foreach ($routes as [$method, $url]) {
             $this->json($method, $url, ['role' => 'owner'], ['X-Role' => 'owner'])->assertForbidden();

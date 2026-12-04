@@ -81,7 +81,7 @@ final class BadgeConfigurationApiTest extends PostgresTestCase
         $course = $this->course();
         $image = (string) Str::uuid7();
         $fields = $this->badgeFields($course, $image);
-        $this->postJson(self::BADGES, $fields)->assertServiceUnavailable();
+        $this->postJson(self::BADGES, $fields)->assertUnprocessable()->assertJsonValidationErrors('image_media_id');
         $this->postJson(self::BADGES, array_replace($fields, ['course_id' => (string) Str::uuid7()]))
             ->assertUnprocessable()->assertJsonValidationErrors('course_id');
         $this->postJson(self::BADGES, array_replace($fields, ['criteria' => ['type' => 'course_completion']]))

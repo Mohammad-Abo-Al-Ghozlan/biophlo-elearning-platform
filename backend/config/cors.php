@@ -1,13 +1,12 @@
 <?php
 
-// I01 supports same-origin traffic only; cross-origin production policy is T01.
 return [
-    'paths' => [],
-    'allowed_methods' => [],
-    'allowed_origins' => [],
+    'paths' => ['api/*', 'sanctum/*', 'login', 'logout', 'register', 'email/*', 'forgot-password', 'reset-password', 'mfa', 'mfa/*'],
+    'allowed_methods' => ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    'allowed_origins' => [rtrim((string) config('app.url'), '/')],
     'allowed_origins_patterns' => [],
-    'allowed_headers' => [],
-    'exposed_headers' => [],
+    'allowed_headers' => ['Accept', 'Content-Type', 'X-XSRF-TOKEN'],
+    'exposed_headers' => ['X-Request-ID'],
     'max_age' => 0,
-    'supports_credentials' => false,
+    'supports_credentials' => true,
 ];

@@ -7,9 +7,11 @@ use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseLessonController;
 use App\Http\Controllers\CourseOutlineController;
 use App\Http\Controllers\CoursePrerequisiteController;
+use App\Http\Controllers\CoursePublicationController;
 use App\Http\Controllers\CurrentIdentityController;
 use App\Http\Controllers\InboxNotificationController;
 use App\Http\Controllers\ManualBadgeAwardController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationTemplateController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Controllers\TaxonomyController;
@@ -24,6 +26,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health/ready', ReadinessController::class)->name('health.readiness');
 Route::get('/taxonomies', [TaxonomyController::class, 'index']);
+Route::get('/media/{id}/image', [MediaController::class, 'publicImage'])->whereUuid('id');
+Route::middleware(RequireActiveIdentity::class.':verified')->controller(MediaController::class)->group(function (): void {
+    Route::post('/admin/media/uploads', 'create');
+    Route::post('/admin/media/uploads/{id}/content', 'receive')->whereUuid('id')->name('media.upload.receive');
+    Route::get('/media/{id}/download', 'download')->whereUuid('id');
+    Route::get('/media/{id}/file', 'file')->whereUuid('id')->middleware('signed:relative')->name('media.file');
+});
 Route::get('/me', CurrentIdentityController::class)
     ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
     ->name('identity.me');
@@ -40,6 +49,12 @@ Route::prefix('admin/courses/{courseId}')
             ->can(CoursePrerequisiteController::OVERRIDE, ['courseId', 'learnerId']);
         Route::post('/prerequisite-overrides/{learnerId}', 'recordOverride')->whereUuid(['courseId', 'learnerId'])
             ->can(CoursePrerequisiteController::OVERRIDE, ['courseId', 'learnerId']);
+    });
+
+Route::prefix('admin/courses/{id}')->middleware([RequireActiveIdentity::class.':verified', 'can:publish-course,id'])
+    ->controller(CoursePublicationController::class)->group(function (): void {
+        Route::post('/publish', 'transition')->whereUuid('id');
+        Route::get('/versions', 'versions')->whereUuid('id');
     });
 
 Route::prefix('me')

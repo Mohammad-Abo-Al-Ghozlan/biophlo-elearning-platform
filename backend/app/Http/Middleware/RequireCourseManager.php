@@ -17,7 +17,13 @@ final class RequireCourseManager
         $user = $request->user();
         abort_if($user === null, 401);
 
-        Gate::forUser($user)->authorize(self::ABILITY);
+        $id = $request->route('id');
+        $module = $request->route('moduleId');
+        Gate::forUser($user)->authorize(self::ABILITY, [
+            is_string($id) ? $id : null,
+            is_string($module) ? $module : null,
+            $request->isMethod('GET') || $request->isMethod('HEAD'),
+        ]);
 
         return $next($request);
     }

@@ -13,9 +13,13 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $status
  * @property string|null $instructor_id
+ * @property string|null $short_description
  * @property Carbon|null $enrollment_opens_at
  * @property Carbon|null $enrollment_closes_at
  * @property int $outline_version
+ * @property string|null $current_version_id
+ * @property string|null $scheduled_by
+ * @property Carbon|null $scheduled_publish_at
  */
 final class Course extends Model
 {
@@ -50,6 +54,7 @@ final class Course extends Model
             'estimated_study_minutes' => 'integer',
             'enrollment_opens_at' => 'datetime',
             'enrollment_closes_at' => 'datetime',
+            'scheduled_publish_at' => 'datetime',
             'seat_limit' => 'integer',
         ];
     }

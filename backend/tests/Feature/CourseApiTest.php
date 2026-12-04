@@ -46,7 +46,7 @@ final class CourseApiTest extends PostgresTestCase
 
     public function test_manager_can_create_list_read_edit_and_delete_a_draft(): void
     {
-        $instructor = (string) Str::uuid7();
+        $instructor = $this->fixtureUser('instructor')->id;
         Gate::define(
             CourseController::ASSIGN_INSTRUCTOR,
             fn (GenericUser $user, string $id, Course $course): bool => $user->id === 'l01-manager' && $id === $instructor,

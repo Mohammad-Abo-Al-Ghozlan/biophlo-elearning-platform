@@ -7,3 +7,5 @@
 /bootstrap/cache/*.php
 /storage/logs/*.log
 /storage/framework/views/*.php
+/storage/framework/testing/
+/storage/app/media/

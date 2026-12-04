@@ -73,7 +73,7 @@ final class CohortApiTest extends PostgresTestCase
     {
         $id = $this->create('bulk');
         $path = $this->members($id);
-        $allowed = (string) Str::uuid7();
+        $allowed = $this->fixtureUser()->id;
         $invalid = (string) Str::uuid7();
 
         $this->postJson($path, ['learner_ids' => [$allowed]])->assertUnprocessable()->assertJsonValidationErrors('learner_ids.0');
@@ -101,8 +101,8 @@ final class CohortApiTest extends PostgresTestCase
     {
         $assigned = $this->create('assigned');
         $other = $this->create('other');
-        $learner = (string) Str::uuid7();
-        $secondLearner = (string) Str::uuid7();
+        $learner = $this->fixtureUser()->id;
+        $secondLearner = $this->fixtureUser()->id;
         foreach ([RequireCohortAccess::VIEW, RequireCohortAccess::MANAGE_MEMBERS] as $ability) {
             Gate::define($ability, fn (GenericUser $user, string $id): bool => $user->id === 'cohort-staff' && $id === $assigned);
         }
@@ -126,7 +126,7 @@ final class CohortApiTest extends PostgresTestCase
     public function test_archived_rosters_are_read_only_and_cohort_deletion_cascades(): void
     {
         $id = $this->create('archive');
-        $learner = (string) Str::uuid7();
+        $learner = $this->fixtureUser()->id;
         $path = $this->members($id);
         Gate::define(CohortController::ASSIGN_LEARNER, fn (GenericUser $user, string $candidate): bool => $candidate === $learner);
         $this->postJson($path, ['learner_ids' => [$learner]])->assertOk();

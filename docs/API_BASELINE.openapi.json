@@ -3,7 +3,7 @@
   "info": {
     "title": "BIOPHLO API baseline",
     "version": "1.0.0",
-    "description": "Initial public and same-origin identity contract. Other domain APIs retain their separate module contracts. Every response carries a server-generated X-Request-ID."
+    "description": "Public and same-origin identity baseline. See BACKEND_SECURITY_AND_RELEASE.md for recovery, MFA, publication and media request contracts. Every response carries a server-generated X-Request-ID."
   },
   "servers": [{ "url": "http://127.0.0.1:8000", "description": "Local Laravel service" }],
   "security": [],
@@ -111,7 +111,7 @@
     "/login": {
       "post": {
         "operationId": "signIn",
-        "summary": "Sign in and rotate the session",
+        "summary": "Sign in or begin an MFA challenge",
         "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
         "requestBody": {
           "required": true,
@@ -131,9 +131,25 @@
         },
         "responses": {
           "200": {
-            "description": "Signed in. MFA is not configured in I01.",
+            "description": "Signed in and rotated the active session.",
             "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
             "content": { "application/json": { "schema": { "type": "object", "required": ["two_factor"], "properties": { "two_factor": { "const": false } } } } }
+          },
+          "202": {
+            "description": "Password was accepted; no authenticated API session exists until MFA is complete.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["two_factor", "enrollment_required"],
+                  "properties": {
+                    "two_factor": { "const": true },
+                    "enrollment_required": { "type": "boolean" }
+                  }
+                }
+              }
+            }
           },
           "409": { "$ref": "#/components/responses/AlreadyAuthenticated" },
           "419": { "$ref": "#/components/responses/CsrfFailure" },
@@ -164,6 +180,7 @@
           { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
           { "name": "hash", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "signature", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "nonce", "in": "query", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
           { "name": "expires", "in": "query", "required": true, "schema": { "type": "integer", "description": "Unix timestamp" } }
         ],
         "responses": {
