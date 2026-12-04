@@ -98,7 +98,6 @@ export function createScorm2004Runtime({ storageKey, learnerId, learnerName, onC
     "cmi.learner_name": learnerName,
     "cmi.mode": "normal",
     "cmi.credit": "credit",
-    "cmi.entry": stored ? "resume" : "ab-initio",
     "cmi.completion_status": "not attempted",
     "cmi.success_status": "unknown",
     "cmi.progress_measure": "0",
@@ -106,6 +105,8 @@ export function createScorm2004Runtime({ storageKey, learnerId, learnerName, onC
     "cmi.suspend_data": "",
     "cmi.total_time": "PT0H0M0S",
     ...stored?.values,
+    // cmi.entry describes the new launch, not the value saved by a previous one.
+    "cmi.entry": stored ? "resume" : "ab-initio",
   };
   let initialized = false;
   let terminated = false;

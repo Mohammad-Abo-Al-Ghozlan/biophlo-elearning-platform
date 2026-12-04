@@ -2,6 +2,8 @@
 
 **Important:** This is a summary of the completed Deep Research report message, not the original 29-page PDF, nor a reproduction of its 71 detailed task records. The original PDF was reported as generated under the filename Biophlo_Backend_Task_Distribution_Mohammad_Somaya.pdf, but its bytes were unavailable in the current session on 2 December 2026. Add the actual PDF here when recovered. Do not treat this summary as the full task register.
 
+**Historical only.** Use the [recreated handbook](Biophlo_Backend_Engineering_Handbook.pdf) for current task IDs and the [foundation ADRs](BACKEND_FOUNDATION_DESIGN.md) for decisions. In particular, the Supabase Auth/JWT proposal below was superseded by Laravel-owned identity and sessions.
+
 ## Scope and architecture
 - Laravel domain/business-rule API; Supabase PostgreSQL, Supabase Auth (identity/MFA/JWT sessions), private Storage and selective Realtime.
 - One identity system. Laravel verifies Supabase tokens and enforces business authorization, including session revocation and course access.

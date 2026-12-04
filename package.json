@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --pretty false",
     "verify:routes": "node scripts/verify-routes.mjs",
-    "seed:fixtures": "node scripts/seed-fixtures.mjs"
+    "seed:fixtures": "node scripts/seed-fixtures.mjs",
+    "verify:runtime": "node --test scripts/scorm/*.test.mjs && python3 -B -m unittest discover -s scripts/scorm -p 'test_*.py'",
+    "verify:frontend": "npm run verify:routes && npm run typecheck && npm run lint && npm run verify:runtime && npm run build && npm audit --audit-level=high"
   },
   "dependencies": {
     "lucide-react": "^0.544.0",

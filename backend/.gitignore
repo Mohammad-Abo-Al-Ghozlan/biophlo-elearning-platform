@@ -1,0 +1,9 @@
+/.env
+/.env.*
+!/.env.example
+/.phpunit.cache/
+/auth.json
+/vendor/
+/bootstrap/cache/*.php
+/storage/logs/*.log
+/storage/framework/views/*.php

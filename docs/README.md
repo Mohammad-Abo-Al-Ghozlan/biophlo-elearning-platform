@@ -1,14 +1,20 @@
 # Biophlo engineering documentation
 
-Frontend repository: biophlo-elearning-platform. This directory records the existing frontend and the planned Laravel/Supabase integration. The implemented frontend is a prototype with local/demo persistence; backend functionality is not implied by screen count.
+Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the initial database foundation, health checks and the C01 taxonomy API.
 
 | Document | Purpose |
 |---|---|
 | [Frontend architecture](frontend/ARCHITECTURE.md) | Stack, setup, runtime, source structure, limitations and quality checks |
 | [Route inventory](frontend/ROUTE_INVENTORY.md) | All 136 routes derived from current source: 37 public, 27 student, 72 admin |
 | [F04 screen-action contract register](frontend/F04_SCREEN_ACTION_CONTRACT_REGISTER.md) | Route-level actions, editor fields, prototype persistence, proposed DTOs and endpoint ownership |
-| [Backend integration](frontend/BACKEND_INTEGRATION.md) | Proposed API/domain contracts, ownership, integration sequence and scope gaps |
-| [Backend research summary](BACKEND_RESEARCH_SUMMARY.md) | Summary of research report, responsibility split and provisional sprint plan |
+| [Backend engineering handbook](Biophlo_Backend_Engineering_Handbook.pdf) | Recreated 69-task working register and release gates |
+| [Foundation system design](BACKEND_FOUNDATION_DESIGN.md) | F01 decisions, F02 trust boundaries, F03 gates, R01 runtime design |
+| [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
+| [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
+| [SCORM runtime spike](SCORM_RUNTIME_SPIKE.md) | R01 provider shortlist, sample evidence and sandbox acceptance |
+| [Progress log](BACKEND_PROGRESS.md) | Mohammad's implementation, test evidence, pending gates and ownership |
+| [Backend integration](frontend/BACKEND_INTEGRATION.md) | Proposed API/domain contracts and frontend ownership |
+| [Backend research summary](BACKEND_RESEARCH_SUMMARY.md) | Historical context, not the current architecture baseline |
 
 ## F06 Foundation fixtures
 
