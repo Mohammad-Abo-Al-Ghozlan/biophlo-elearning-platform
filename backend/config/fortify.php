@@ -1,7 +1,6 @@
 <?php
 
 use App\Actions\Auth\AttemptActiveLogin;
-use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Features;
 
 return [
@@ -12,5 +11,5 @@ return [
     'views' => false,
     'features' => [Features::registration(), Features::emailVerification()],
     'limiters' => ['login' => 'biophlo-login'],
-    'pipelines' => ['login' => [AttemptActiveLogin::class, PrepareAuthenticatedSession::class]],
+    'pipelines' => ['login' => [AttemptActiveLogin::class]],
 ];

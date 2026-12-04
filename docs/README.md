@@ -12,6 +12,7 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Database and API baseline](BACKEND_BASELINE_F05.md) | F05 ERDs, migration ownership, constraints, retention and API conventions |
 | [OpenAPI contract](API_BASELINE.openapi.json) | Health, public taxonomy and I01 identity endpoints |
 | [Learner identity](BACKEND_IDENTITY_I01.md) | I01 local browser flow, signup, verification, sessions and security boundaries |
+| [Identity, course publication, and storage](BACKEND_SECURITY_AND_RELEASE.md) | I02–I05, L03, C04 and T01 API contracts, policy, scheduling and rollout |
 | [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
 | [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
 | [Course metadata API](BACKEND_COURSES_L01.md) | L01 draft course routes, field validation and I05 permissions handoff |

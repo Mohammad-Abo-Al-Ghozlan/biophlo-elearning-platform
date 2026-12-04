@@ -95,6 +95,7 @@ final class IdentityApiTest extends PostgresTestCase
 
         $this->getJson($link)->assertNoContent();
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->getJson($link)->assertForbidden();
         $this->getJson('/api/v1/me')->assertExactJson(['data' => [
             'id' => $user->id, 'name' => 'Fixture Learner', 'email' => $email,
             'email_verified' => true, 'roles' => ['learner'],
@@ -129,9 +130,6 @@ final class IdentityApiTest extends PostgresTestCase
         $this->assertSessionIdentity($login, $user);
 
         $this->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.id', $user->id);
-        DB::connection('pgsql_migrations')->table('biophlo.users')->where('id', $user->id)->update(['status' => 'suspended']);
-        Auth::forgetGuards();
-        $this->getJson('/api/v1/me/notification-preferences')->assertForbidden();
         $this->postJson('/logout')->assertNoContent();
         $this->assertDatabaseMissing('biophlo.sessions', ['id' => $after->getValue()]);
         Auth::forgetGuards();

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\SecurityResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -22,6 +23,6 @@ final class AssignRequestId
         $response = $next($request);
         $response->headers->set(self::HEADER, $id);
 
-        return $response;
+        return SecurityResponse::apply($request, $response);
     }
 }

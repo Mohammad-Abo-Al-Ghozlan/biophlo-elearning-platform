@@ -2,8 +2,12 @@
 
 namespace App\Providers;
 
+use App\Contracts\BadgeArtworkResolver;
+use App\Contracts\MediaScanner;
 use App\Contracts\TrustedCourseCompletions;
 use App\Infrastructure\Database\PostgresConnectionPolicy;
+use App\Services\ClamMediaScanner;
+use App\Services\MediaVault;
 use App\Services\NoTrustedCourseCompletions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
@@ -15,6 +19,8 @@ final class AppServiceProvider extends ServiceProvider
     {
         // R06 replaces this with the authoritative progress adapter.
         $this->app->bind(TrustedCourseCompletions::class, NoTrustedCourseCompletions::class);
+        $this->app->bind(BadgeArtworkResolver::class, MediaVault::class);
+        $this->app->bind(MediaScanner::class, ClamMediaScanner::class);
     }
 
     public function boot(): void
@@ -23,6 +29,13 @@ final class AppServiceProvider extends ServiceProvider
 
         if (! in_array($environment, ['local', 'testing'], true) && Config::boolean('app.debug')) {
             throw new LogicException('APP_DEBUG must be disabled outside local/test.');
+        }
+        if (! in_array($environment, ['local', 'testing'], true)) {
+            $parts = parse_url(rtrim(Config::string('app.url'), '/'));
+            if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || empty($parts['host'])
+                || array_intersect(['user', 'pass', 'path', 'query', 'fragment'], array_keys($parts)) !== []) {
+                throw new LogicException('Production APP_URL must be one HTTPS origin.');
+            }
         }
 
         foreach (['pgsql' => 'biophlo_runtime', 'pgsql_migrations' => 'biophlo_migrator'] as $connection => $role) {

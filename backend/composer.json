@@ -8,7 +8,8 @@
         "ext-pdo_pgsql": "*",
         "laravel/fortify": "^1.32",
         "laravel/framework": "^13.0",
-        "laravel/sanctum": "^4.2"
+        "laravel/sanctum": "^4.2",
+        "league/flysystem-aws-s3-v3": "^3.0"
     },
     "require-dev": {
         "larastan/larastan": "^3.9",

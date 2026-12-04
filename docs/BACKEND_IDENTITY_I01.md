@@ -1,6 +1,6 @@
 # I01 — Learner identity and browser sessions
 
-Laravel owns identity. Supabase provides PostgreSQL, not Auth. Fortify supplies account flows and Sanctum supports first-party cookies on the API. The prototype frontend does not use these routes yet.
+Laravel owns identity. Supabase provides PostgreSQL, not Auth. Fortify supplies account flows and Sanctum supports first-party cookies on the API. The prototype frontend does not use these routes yet. For the current reset, MFA, session and permission behavior, see [the I02–I05 runbook](BACKEND_SECURITY_AND_RELEASE.md#browser-identity).
 
 ## Browser contract
 
@@ -25,4 +25,4 @@ For local email verification, set `MAIL_MAILER=smtp` and point it at an isolated
 - Argon2id hashes; canonical ASCII emails; learner-only signup enforced by application validation and a PostgreSQL row policy. Nonlocal sessions use Secure, HttpOnly, host-only, SameSite=Lax cookies. PostgreSQL stores encrypted session payloads without IP addresses or user agents.
 - Login has per-IP and per-email/IP limits. Registration has a per-IP limit, and verification/resend share a per-account limit. The default database cache shares the counters across processes.
 - No persistent “remember me” sessions or browser bearer tokens. The identity and notification APIs require an active, verified account. Role labels in the identity response do not authorize actions. Existing admin endpoints remain denied unless a trusted capability is explicitly granted; I05 supplies the actual policy map.
-- I02 owns reset, one-time reset consumption, and redirect hardening. I03 owns MFA. I04 owns enforcement of exactly one active session. Do not expose this as production learner authentication until email, deployment boundaries and the remaining identity gates are reviewed.
+- I02–I05 extend this baseline with one-use recovery, enforced staff MFA, one active session and role permissions. Hosted validation and frontend wiring remain pending.

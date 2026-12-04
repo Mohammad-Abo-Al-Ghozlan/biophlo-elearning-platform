@@ -69,3 +69,21 @@ Implemented the [versioned prerequisite graph and its admin API](BACKEND_PREREQU
 Verified 69 backend tests without PostgreSQL and 51 tests against disposable PostgreSQL 17, including graph concurrency, authoritative completion checks, override scope and revocation, and database enforcement of append-only audit history. Fresh migration, repeat migration, and rollback/reapply passed. Frontend regression checks passed without UI changes.
 
 **Still pending:** I05 policies for the new admin capabilities, L03 immutable release snapshots, and launch wiring to trusted completion evidence. The guard denies unmet prerequisites, but the current prototype player does not use it. No hosted backend or database changes were made.
+
+## I02–I05, L03, C04 and T01 — identity and release backend
+
+Work branch: `feat/identity-publication-storage`, based on `main` after [L05 / PR #16](https://github.com/Mohammad-Abo-Al-Ghozlan/biophlo-elearning-platform/pull/16). See the [design, API and rollout runbook](BACKEND_SECURITY_AND_RELEASE.md).
+
+| Task | Repository implementation |
+| --- | --- |
+| I02 | Expiring, one-use verification/reset tokens, generic recovery responses, and session revocation with a fixed security notice. |
+| I03 | Mandatory staff TOTP, learner opt-in, replay checks, and single-use recovery codes. |
+| I04 | PostgreSQL-backed active pointer, rotation and revocation on logout, reset, and suspension. |
+| I05 | Persisted roles and permissions, course assignment scoping, and last-owner protection. |
+| L03 | Validated publication workflow, scheduled release command, immutable snapshots including L05 prerequisites. |
+| C04 | Expiring upload intents, signature validation, separate storage, scan quarantine and account-bound downloads. |
+| T01 | Exact origin and trusted proxy boundaries, HTTPS and secure headers, CSRF, rates and redacted failures. |
+
+Local evidence: 71 PHP tests without PostgreSQL and 60 with disposable PostgreSQL, plus frontend checks and static analysis. Fresh migration, repeat migration and rollback/reapply passed. In a two-server loopback HTTP test, missing CSRF returned 419, an untrusted origin returned 403, and two simultaneous sign-ins left exactly one authorized browser.
+
+I05 and L03 now supply the authorization and publication boundaries needed by L05. Production still requires hosted SMTP/storage/scan and proxy checks, frontend integration, scheduler configuration, and the separate learner launch and entitlement work. No hosted database or bucket was modified.

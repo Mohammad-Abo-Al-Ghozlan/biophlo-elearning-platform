@@ -2,15 +2,24 @@
 
 namespace App\Actions\Auth;
 
+use App\Models\User;
+use App\Services\AccessPolicy;
+use App\Services\Identity\BrowserSessions;
 use Closure;
-use Illuminate\Contracts\Auth\StatefulGuard;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Timebox;
 use Illuminate\Validation\ValidationException;
 
 final class AttemptActiveLogin
 {
-    public function __construct(private readonly StatefulGuard $guard) {}
+    public function __construct(
+        private readonly BrowserSessions $sessions,
+        private readonly AccessPolicy $access,
+    ) {}
 
     public function handle(Request $request, Closure $next): mixed
     {
@@ -20,15 +29,25 @@ final class AttemptActiveLogin
             'remember' => ['missing'],
         ]);
 
-        // Laravel's session guard performs the credential check and rotates the session.
-        if (! $this->guard->attempt([
-            'email' => Str::lower(trim($values['email'])),
-            'password' => $values['password'],
-            'status' => 'active',
-        ], false)) {
-            throw ValidationException::withMessages(['email' => trans('auth.failed')]);
-        }
+        $pending = (new Timebox)->call(fn (): ?JsonResponse => DB::transaction(function () use ($request, $values): ?JsonResponse {
+            $user = User::query()->where('email', Str::lower(trim($values['email'])))->lockForUpdate()->first();
+            if ($user === null || $user->status !== 'active' || ! Hash::check($values['password'], $user->getAuthPassword())) {
+                throw ValidationException::withMessages(['email' => trans('auth.failed')]);
+            }
+            if (Hash::needsRehash($user->getAuthPassword())) {
+                $user->forceFill(['password' => Hash::make($values['password'])])->save();
+            }
+            $enrolled = DB::table('biophlo.identity_mfa')->where('user_id', $user->id)->exists();
+            if ($enrolled || $this->access->staff($user)) {
+                $this->sessions->beginChallenge($request, $user);
 
-        return $next($request);
+                return response()->json(['two_factor' => true, 'enrollment_required' => ! $enrolled], 202);
+            }
+            $this->sessions->activateLocked($request, $user, false);
+
+            return null;
+        }), 250000);
+
+        return $pending ?? $next($request);
     }
 }
