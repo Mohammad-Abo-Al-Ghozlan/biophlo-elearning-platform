@@ -6,6 +6,7 @@ use App\Http\Controllers\CohortController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseLessonController;
 use App\Http\Controllers\CourseOutlineController;
+use App\Http\Controllers\CoursePrerequisiteController;
 use App\Http\Controllers\CurrentIdentityController;
 use App\Http\Controllers\InboxNotificationController;
 use App\Http\Controllers\ManualBadgeAwardController;
@@ -26,6 +27,20 @@ Route::get('/taxonomies', [TaxonomyController::class, 'index']);
 Route::get('/me', CurrentIdentityController::class)
     ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
     ->name('identity.me');
+
+Route::prefix('admin/courses/{courseId}')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
+    ->controller(CoursePrerequisiteController::class)
+    ->group(function (): void {
+        Route::get('/prerequisites', 'show')->whereUuid('courseId')
+            ->can(CoursePrerequisiteController::MANAGE, 'courseId');
+        Route::put('/prerequisites', 'replace')->whereUuid('courseId')
+            ->can(CoursePrerequisiteController::MANAGE, 'courseId');
+        Route::get('/prerequisite-overrides/{learnerId}', 'history')->whereUuid(['courseId', 'learnerId'])
+            ->can(CoursePrerequisiteController::OVERRIDE, ['courseId', 'learnerId']);
+        Route::post('/prerequisite-overrides/{learnerId}', 'recordOverride')->whereUuid(['courseId', 'learnerId'])
+            ->can(CoursePrerequisiteController::OVERRIDE, ['courseId', 'learnerId']);
+    });
 
 Route::prefix('me')
     ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', RequireNotificationAccess::class])

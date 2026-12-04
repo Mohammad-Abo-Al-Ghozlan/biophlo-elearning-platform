@@ -57,3 +57,15 @@ Before release, review the [C01 contract](BACKEND_TAXONOMY_C01.md) against F05 a
 Verification: 68 backend tests without PostgreSQL and 45 tests against disposable PostgreSQL 17 passed. Fresh migration, repeat migration, and rollback/reapply of the two new migrations passed. The PostgreSQL suite verified invalid record rejection, generic login failures, role limits, session rotation/revocation, verified inbox access, and cookie flags. A local HTTP smoke test returned 419 without a CSRF token and confirmed registration, login, sign-out, and the unverified identity gate. PHP lint/Pint, Larastan, OpenAPI lint, the 136-route frontend build and runtime checks, and the fixture tests all passed.
 
 **Next for Mohammad:** I05 (permission policies and ownership checks) is the priority because it unblocks L03 course publication. I02 (verification/reset hardening) and I03 (MFA and recovery codes) can proceed independently; I04 (one active session) follows I03. No deployment or hosted database change was made.
+
+F05/I01 was merged through [PR #15](https://github.com/Mohammad-Abo-Al-Ghozlan/biophlo-elearning-platform/pull/15) at `8f8c98d` after both GitHub quality jobs passed.
+
+## 4 December 2026 — L05 course prerequisites
+
+**Owner:** Mohammad Abo Al Ghozlan · **Reviewer:** Somaya Al Minawi, pending · **Branch:** `feat/l05-course-prerequisites`.
+
+Implemented the [versioned prerequisite graph and its admin API](BACKEND_PREREQUISITES_L05.md). PostgreSQL serializes graph updates, and the API rejects stale, self-referential, and cyclic edits. Per-learner exceptions require a separate scoped permission, apply to one course and prerequisite version, and are recorded with the actor and reason in an append-only audit table.
+
+Verified 69 backend tests without PostgreSQL and 51 tests against disposable PostgreSQL 17, including graph concurrency, authoritative completion checks, override scope and revocation, and database enforcement of append-only audit history. Fresh migration, repeat migration, and rollback/reapply passed. Frontend regression checks passed without UI changes.
+
+**Still pending:** I05 policies for the new admin capabilities, L03 immutable release snapshots, and launch wiring to trusted completion evidence. The guard denies unmet prerequisites, but the current prototype player does not use it. No hosted backend or database changes were made.

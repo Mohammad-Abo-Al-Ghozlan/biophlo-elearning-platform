@@ -11,7 +11,7 @@ BIOPHLO brings public course discovery, a learner dashboard, and an administrati
 | Frontend | 136 prototype routes: 37 public, 27 learner, and 72 admin. Built with React 19, TypeScript, Vite, and React Router. Most product workflows still use demo data or browser storage. |
 | Backend | Laravel 13 on PHP 8.4, with a [PostgreSQL and API baseline](docs/BACKEND_BASELINE_F05.md), liveness/readiness checks, and separate runtime and migration roles. |
 | Identity | [Learner registration, sign-in, email verification and logout](docs/BACKEND_IDENTITY_I01.md) run locally with protected browser sessions. Frontend wiring, password reset, MFA and role policies are not complete. |
-| Content APIs | Public [taxonomy reads](docs/BACKEND_TAXONOMY_C01.md), plus capability-gated admin modules for courses, outlines, cohorts, badges and notifications. Production admin access remains gated on I05. |
+| Content APIs | Public [taxonomy reads](docs/BACKEND_TAXONOMY_C01.md), plus capability-gated admin modules for courses, outlines, [prerequisites](docs/BACKEND_PREREQUISITES_L05.md), cohorts, badges and notifications. Production admin access remains gated on I05. |
 | Learning runtime | The learner workspace embeds two Articulate Rise SCORM 2004 demos: **Cobots: Robots as Teammates** and **Digital Citizenship for Schools**. Progress and resume are browser-local; managed runtime integration remains pending. |
 
 ## Run locally

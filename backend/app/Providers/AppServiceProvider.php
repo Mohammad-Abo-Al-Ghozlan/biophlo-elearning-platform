@@ -2,13 +2,21 @@
 
 namespace App\Providers;
 
+use App\Contracts\TrustedCourseCompletions;
 use App\Infrastructure\Database\PostgresConnectionPolicy;
+use App\Services\NoTrustedCourseCompletions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
 
 final class AppServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        // R06 replaces this with the authoritative progress adapter.
+        $this->app->bind(TrustedCourseCompletions::class, NoTrustedCourseCompletions::class);
+    }
+
     public function boot(): void
     {
         $environment = Config::string('app.env');
