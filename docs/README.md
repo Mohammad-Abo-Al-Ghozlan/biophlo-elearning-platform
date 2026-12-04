@@ -1,6 +1,6 @@
 # Biophlo engineering documentation
 
-Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the initial database foundation, health checks and the C01 taxonomy API.
+Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the initial database foundation, health checks, the C01 taxonomy API and the L01 draft course metadata API.
 
 | Document | Purpose |
 |---|---|
@@ -11,6 +11,13 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Foundation system design](BACKEND_FOUNDATION_DESIGN.md) | F01 decisions, F02 trust boundaries, F03 gates, R01 runtime design |
 | [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
 | [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
+| [Course metadata API](BACKEND_COURSES_L01.md) | L01 draft course routes, field validation and I05 permissions handoff |
+| [Course outline API](BACKEND_COURSE_OUTLINE_L02.md) | L02 modules, lessons, reordering and preview flags |
+| [Cohort API](BACKEND_COHORTS_L06.md) | L06 cohort metadata, scoped rosters and bulk membership |
+| [Achievements API](BACKEND_ACHIEVEMENTS_A01.md) | A01 badge definitions, artwork validation, reward configuration, and award service handoff |
+| [Notifications API](BACKEND_NOTIFICATIONS_Q06.md) | Q06 inbox, preferences, typed events, and notification templates |
+| [Admin owner handbook](ADMIN_OWNER_HANDBOOK_T07.md) | T07 operating guide for content, courses, access, badges, support, and exports |
+| [Admin user acceptance log](T07_UAT_LOG.md) | T07 owner exercises, verification evidence, feedback, and sign-off |
 | [SCORM runtime spike](SCORM_RUNTIME_SPIKE.md) | R01 provider shortlist, sample evidence and sandbox acceptance |
 | [Progress log](BACKEND_PROGRESS.md) | Mohammad's implementation, test evidence, pending gates and ownership |
 | [Backend integration](frontend/BACKEND_INTEGRATION.md) | Proposed API/domain contracts and frontend ownership |
