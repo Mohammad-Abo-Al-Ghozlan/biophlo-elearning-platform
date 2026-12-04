@@ -2,13 +2,15 @@
 
 **Status:** Proposed contract, not implemented endpoints. Based on inspected frontend source and the team's Laravel + Supabase decision. Payment excluded. Use this alongside ROUTE_INVENTORY.md; confirm details against each component before implementation.
 
+The identity, access and runtime decisions in the [foundation design](../BACKEND_FOUNDATION_DESIGN.md) govern this plan. The [C01 backend taxonomy API](../BACKEND_TAXONOMY_C01.md) is implemented; the frontend and admin identity/permissions are not yet wired.
+
 ## Design rules
-- Supabase Auth owns identity/MFA; Laravel verifies issuer, audience, signature, expiry and session ID and enforces business authorization. Do not create a second competing password system.
-- Supabase PostgreSQL stores domain records; Laravel migrations (or a single agreed SQL migration workflow) are authoritative. Private Storage for restricted content. No privileged keys in browser/VITE variables.
+- Laravel owns identity/MFA and business authorization with Argon2id, verified email and server-side active sessions. Fortify and Sanctum cookie/CSRF are the proposed integration; do not wire Supabase Auth as a second identity provider.
+- Supabase PostgreSQL stores domain records; Laravel migrations are authoritative. Private Storage for restricted content. No privileged keys in browser/VITE variables.
 - Use one versioned API root, e.g. /api/v1. Standardize pagination, filtering, UUIDs, ISO-8601 UTC timestamps, error codes and field-level errors. All write permissions checked server-side.
 - Use a centralized typed request layer; handle 401 (including revoked sessions), 403, 404, 409, 422, 429 and 5xx. Avoid stale responses and duplicate submissions. Server-generated IDs replace hard-coded example paths.
-- Only enable directly exposed Supabase tables/channels if their RLS enforces the same user/session/access constraints. A service-role credential bypasses RLS and must remain server-only.
-- Browser auth token handling, allowed origins, CSP, refresh and revocation behavior require explicit design; never trust an arbitrary browser role or user ID.
+- The `biophlo` application schema is not exposed via the Supabase Data API. Storage service credentials bypass RLS and must remain server-only.
+- First-party cookies, CSRF, exact origins, CSP and revocation require explicit integration tests; never trust an arbitrary browser role or user ID.
 
 ## Proposed contract by screen family
 
@@ -18,9 +20,9 @@
 | Catalog and details | GET /courses; GET /courses/{slug}; GET /taxonomies | courses, taxonomies, modules, lessons | Somaya; Mohammad access boundary |
 | Resources/papers/videos | GET /resources; GET /resources/{slug}; GET /past-papers; GET /videos; authorized download | resources, papers, videos, media | Somaya; Mohammad storage |
 | FAQ/testimonials/contact | GET /faqs; GET /testimonials; POST /contact-inquiries | faqs, testimonials, inquiries | Somaya |
-| Registration/login/email/reset/MFA | Supabase Auth flow; GET /me; POST /sessions/activate; DELETE /sessions/{id} | identity, profiles, session registry | Mohammad |
+| Registration/login/email/reset/MFA | Laravel auth/MFA flow; GET /me; DELETE /sessions/{id}; session activation stays server-side after MFA | identity, profiles, session registry | Mohammad |
 | Student dashboard/courses | GET /me/dashboard; GET /me/enrollments; GET /me/courses/{id} | enrollment, progress, course | Mohammad access; Somaya read models |
-| Course player/modules | GET /me/courses/{id}/modules; POST /learning/launches; POST /learning/attempts/{id}/events | packages, versions, attempts, progress | Mohammad |
+| Course player/modules | GET /me/courses/{id}/modules; POST /learning/launches; provider postback and server reconciliation (not trusted browser progress) | packages, versions, attempts, progress | Mohammad |
 | Student progress/attempts | GET /me/progress; GET /me/attempts | progress, attempts | Mohammad calculation; Somaya UI read endpoints |
 | Badges and rewards | GET /me/badges; GET /me/rewards; admin badge CRUD; POST /me/rewards/{id}/redeem | badge_definitions, awards, rules, redemptions | Somaya definitions; Mohammad atomic awards/redemption |
 | Announcements | GET /me/announcements; admin CRUD/publish | announcements, audience rules | Somaya |

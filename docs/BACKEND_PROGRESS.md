@@ -1,0 +1,46 @@
+# BIOPHLO backend progress
+
+## 3 December 2026 — F01, F02, F03, R01
+
+**Date:** 3 December 2026 · **Implementer:** Mohammad Abo Al Ghozlan · **Peer review:** Somaya Al Minawi, pending
+
+**Work branch:** `feat/backend-foundation`, based on `main` at `005bbff`. See the [system design and decisions](BACKEND_FOUNDATION_DESIGN.md) first. This log separates completed repository work from environment verification and approval.
+
+| Item | Implemented / verified | Still needed to close the gate |
+|---|---|---|
+| **F01 · Architecture and scope** | Recorded six decisions covering repository layout, Laravel-owned identity and permissions, manual entitlement expiry, badges vs. certificates, and the runtime boundary. Reconciled the earlier Supabase Auth integration plan so it no longer proposes a competing source of identity. | Somaya reviews the contracts. Ola confirms expiry/preview, instructor scope, certificate deferral and provider policy before the dependent tasks ship. |
+| **F02 · Laravel/Supabase foundation** | Bootstrapped Laravel 13 / PHP 8.4 in `backend/` with liveness and a database-aware readiness endpoint. Added private PostgreSQL schema, named runtime/migrator roles, a minimal reversible baseline migration, `verify-full` TLS policy, and ignored env/credential configuration. Verified locally with PostgreSQL 17.12. | Mohammad provisions separate Supabase environments and verifies their grants, direct/session pooler and TLS on staging before promotion. No hosted database was provisioned or mutated. |
+| **F03 · Git and CI** | Added two GitHub Actions jobs, the PR template, and local parity commands. Fixed compatible npm dependency versions flagged by the audit without changing package ranges. Validated workflow syntax and ran both sets of checks locally. | Push for peer review. A repo admin must enable `main` protection after checks appear and demonstrate that a failing PR cannot merge. Repo connector did not have access to the protection settings; hosted CI hasn't run for this branch. |
+| **R01 · SCORM feasibility** | Compared managed providers, inspected both actual Rise manifests, tested synthetic single-/multi-lesson resume and score/completion behavior, and documented the exact demo resume bug fixed. Added a sanitized evidence reader and repeatable sandbox acceptance plan. | Ola approves sandbox use of the packages, vendor/cost/region; Mohammad runs real launch/resume/completion, graded and callback tests with both packages. **Managed runtime feasibility is not yet signed off.** |
+
+## Verification evidence
+
+| Check | Outcome |
+|---|---|
+| `npm run verify:frontend` | Passed. 136 routes verified; TypeScript, ESLint and Vite build passed. Runtime suite: 4 Node tests and 5 Python tests passed. npm audit reported zero vulnerabilities after the lockfile fixes. |
+| Composer validate/install/platform checks, audit, PHP lint/Pint, Larastan and `composer test` | Passed with PHP 8.4.28. 11 PHPUnit tests / 22 assertions. Composer reported no security advisories. |
+| Fresh PostgreSQL bootstrap and migration | Passed on two disposable PostgreSQL 17.12 clusters: one over certificate-verified TLS, one using a non-superuser DB owner with `CREATEROLE` and the local CI connection mode. Second migration run was a no-op. The TLS suite verified the actual backend used TLS. |
+| Runtime privilege and readiness checks | 8 PostgreSQL tests per cluster. Runtime login read the health marker; PostgreSQL rejected creating tables in either schema, creating or dropping a schema, reading the migration ledger, deleting the health marker, and `SET ROLE biophlo_migrator`. Failed readiness returns a generic 503; process liveness is independent. |
+| Workflow / repo hygiene | `actionlint`, shell syntax check, and Git whitespace checks passed. Examples are blank where real secrets belong. No supplied ZIP, credential, raw vendor payload, learner data, or generated dependency tree was added. |
+| SCORM samples | Both ZIPs identify as 2004 4th Edition with one manifest SCO and a hosted Rise launcher reference. The local course-shaped traces passed; no private package was uploaded or executed against a provider. See the [R01 evidence and sandbox plan](SCORM_RUNTIME_SPIKE.md). |
+
+## Handoff
+
+1. **Somaya:** Review F01 decisions, the bootstrap privileges, and the two quality jobs; continue F04 frontend contract inventory without treating mock actions as backend behavior.
+2. **Mohammad / repository administrator:** Run GitHub CI and activate [required checks and review on `main`](BACKEND_DEVELOPMENT.md#turn-on-main-protection-f03); verify a failed PR is blocked.
+3. **Mohammad / project owner:** Provision isolated Supabase projects and check the staged TLS/role rollout. F05 is next after F02 and Somaya's F04 audit; do not start product migrations from screen mocks alone.
+4. **Ola and Mohammad:** Approve a synthetic, isolated provider sandbox and finish R01 evidence before R02/R04 provider coupling or real learner data.
+
+No app-auth rollout, billing, public certificate verification, production package ingestion, or external deployment is implied by this work.
+
+## 4 December 2026 — C01 taxonomy CRUD
+
+**Implemented by:** Mohammad Abo Al Ghozlan (picked up from Somaya) · **Branch:** `feat/c01-taxonomies`, based on the local backend foundation at `d2bddc6`.
+
+Implemented ordered, paginated public reads and capability-gated admin CRUD for subjects, categories, curricula, exam boards, grades, and levels. PostgreSQL enforces type-scoped slug uniqueness, including for archived entries. Archive hides entries from public lists; a restrictive consumer FK prevents deleting a referenced entry and the API returns 409 without removing the reference.
+
+- `composer lint`, `composer analyse`, and `composer test` passed (17 tests); unauthorized admin routes and missing grants fail closed.
+- The PostgreSQL 17.12 suite passed in both local and certificate-verified TLS modes (15 tests each). It exercised all six types, stable pagination, duplicate slugs, archive visibility, cross-type ID rejection, runtime privilege restrictions, and actual referenced-delete rejection. The C01 migration also rolled back and reapplied successfully on the disposable TLS database.
+- `npm run verify:frontend` passed. No frontend wiring or hosted rollout was performed.
+
+Before release, review the [C01 contract](BACKEND_TAXONOMY_C01.md) against F05 and wire real admin authentication and authorization (I01/I05). Future course and resource schemas must use restrictive taxonomy foreign keys; the FK in this task's tests is not a shipped course or resource schema.
