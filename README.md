@@ -1,44 +1,64 @@
 # BIOPHLO E-learning Platform
 
-BIOPHLO contains a React prototype with 136 product pages (37 public, 27 learner, 72 admin), plus a separate Laravel API foundation. The learner prototype embeds **Cobots: Robots as Teammates** and **Digital Citizenship for Schools**. Those SCORM demos still use browser-local progress.
+BIOPHLO brings public course discovery, a learner dashboard, and an administration workspace into one platform. The repository contains a React frontend prototype and a separate Laravel API backed by PostgreSQL.
+
+[Frontend preview](https://biophlo.vercel.app/) · [Engineering docs](docs/README.md) · [Implementation progress](docs/BACKEND_PROGRESS.md)
+
+## Current status
+
+| Area | What works today |
+| --- | --- |
+| Frontend | 136 prototype routes: 37 public, 27 learner, and 72 admin. Built with React 19, TypeScript, Vite, and React Router. Most product workflows still use demo data or browser storage. |
+| Backend | Laravel 13 on PHP 8.4, PostgreSQL schema and migrations, liveness and readiness checks, and the [C01 taxonomy API](docs/BACKEND_TAXONOMY_C01.md). The database setup separates migration and runtime privileges. |
+| Taxonomies | The public API lists active subjects, categories, curricula, exam boards, grades, and levels. Admin CRUD is implemented but denies access until real authentication and permissions are connected. The frontend does not call the API yet. |
+| Learning runtime | The learner workspace embeds two Articulate Rise SCORM 2004 demos: **Cobots: Robots as Teammates** and **Digital Citizenship for Schools**. Progress and resume are browser-local; managed runtime integration remains pending. |
 
 ## Run locally
+
+### Frontend
+
+From the repository root, using Node.js 24:
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:4173` (or the next port printed by Vite).
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173), or the URL Vite prints. The prototype runs without Laravel or PostgreSQL.
 
-## Quality checks
+### Backend
+
+Use PHP 8.4, Composer 2, and PostgreSQL 17. First create a dedicated local database and set up its runtime and migration users using the [backend runbook](docs/BACKEND_DEVELOPMENT.md#local-setup-f02f03). No Supabase account is needed for local development.
 
 ```bash
-npm run verify:frontend
+cd backend
+[ -f .env ] || cp .env.example .env
+# Configure the local database credentials in .env before migrating.
+composer install
+# Generate a key only on first setup, when APP_KEY is empty.
+php artisan key:generate
+php artisan migrate --database=pgsql_migrations
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-## Architecture
+Try `GET /up` for liveness, `GET /api/v1/health/ready` for database readiness, or `GET /api/v1/taxonomies?type=subjects` for taxonomy data. A fresh database has no taxonomy entries until data is added. The Vercel preview is the frontend, separate from this API.
 
-- React 19, TypeScript, Vite, and React Router
-- Shared public, learner, and administration shells
-- Typed route inventory in `src/data/pageInventory.ts`
-- Reusable modal, toast, navigation, table, form, and status patterns
-- Local browser persistence for interactive drafts and preferences
-- Connected SCORM 2004 runtime for both Rise courses, with separate browser-local resume and progress state
-- Responsive layouts and keyboard-accessible interactive controls
-- The SPA serves bundled assets; the Laravel service in `backend/` runs separately
+## Checks and fixtures
 
-The landing page follows the supplied BIOPHLO reference composition and content from hero through footer. Internal product areas use the same teal, amber, and navy visual system while prioritizing dense real-world workflows such as course curriculum, pricing, publishing, learner progress, billing, media, security, support, and reporting.
+```bash
+# Frontend checks (requires Python 3.11+ for the SCORM tests).
+npm run verify:frontend
+node --test scripts/fixtures/foundation.test.mjs
 
-## Frontend-only behavior
+# Backend checks.
+cd backend
+composer lint
+composer analyse
+composer test
+```
 
-Forms, account authentication, progress, publishing and administrative workflows still use demo data or browser-local persistence. The backend provides health checks, PostgreSQL bootstrap, and a [taxonomy API](docs/BACKEND_TAXONOMY_C01.md). The UI is not connected to that API yet.
-
-See [engineering documentation](docs/README.md) for the design, setup, and implementation status.
+From the root, `npm run seed:fixtures` prints synthetic JSON without writing to a database. Run the migration and privilege tests only against a [disposable PostgreSQL cluster](docs/BACKEND_DEVELOPMENT.md#match-ci-locally).
 
 ## Authors
 
-Developed by the **BIOPHLO Project Development Team**:
-
-- **Mohammad Abo Al Ghozlan**
-- **Somaya Al Minawi**
+Mohammad Abo Al Ghozlan and Somaya Al Minawi.
