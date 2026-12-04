@@ -6,6 +6,7 @@ Frontend repository: biophlo-elearning-platform. This directory records the exis
 |---|---|
 | [Frontend architecture](frontend/ARCHITECTURE.md) | Stack, setup, runtime, source structure, limitations and quality checks |
 | [Route inventory](frontend/ROUTE_INVENTORY.md) | All 136 routes derived from current source: 37 public, 27 student, 72 admin |
+| [F04 screen-action contract register](frontend/F04_SCREEN_ACTION_CONTRACT_REGISTER.md) | Route-level actions, editor fields, prototype persistence, proposed DTOs and endpoint ownership |
 | [Backend integration](frontend/BACKEND_INTEGRATION.md) | Proposed API/domain contracts, ownership, integration sequence and scope gaps |
 | [Backend research summary](BACKEND_RESEARCH_SUMMARY.md) | Summary of research report, responsibility split and provisional sprint plan |
 
