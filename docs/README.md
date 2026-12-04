@@ -16,6 +16,7 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
 | [Course metadata API](BACKEND_COURSES_L01.md) | L01 draft course routes, field validation and I05 permissions handoff |
 | [Course outline API](BACKEND_COURSE_OUTLINE_L02.md) | L02 modules, lessons, reordering and preview flags |
+| [Course prerequisites](BACKEND_PREREQUISITES_L05.md) | L05 graph checks, versioned requirements, audited exceptions, and the launch boundary |
 | [Cohort API](BACKEND_COHORTS_L06.md) | L06 cohort metadata, scoped rosters and bulk membership |
 | [Achievements API](BACKEND_ACHIEVEMENTS_A01.md) | A01 badge definitions, artwork validation, reward configuration, and award service handoff |
 | [Notifications API](BACKEND_NOTIFICATIONS_Q06.md) | Q06 inbox, preferences, typed events, and notification templates |

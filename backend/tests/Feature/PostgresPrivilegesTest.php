@@ -60,6 +60,8 @@ final class PostgresPrivilegesTest extends PostgresTestCase
             'change identity status' => ["UPDATE biophlo.users SET status = 'suspended' WHERE false"],
             'change role keys' => ["UPDATE biophlo.roles SET key = 'staff' WHERE false"],
             'drop role memberships' => ['DELETE FROM biophlo.user_roles WHERE false'],
+            'edit prerequisite audit' => ["UPDATE biophlo.course_prerequisite_override_events SET reason = 'edited history' WHERE false"],
+            'delete prerequisite audit' => ['DELETE FROM biophlo.course_prerequisite_override_events WHERE false'],
             'assume migrator role' => ['SET ROLE biophlo_migrator'],
         ];
     }
