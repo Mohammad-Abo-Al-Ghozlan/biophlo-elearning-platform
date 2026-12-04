@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Enums\NotificationEvent;
 use App\Enums\SecurityNotice;
 use App\Http\Middleware\RequireNotificationAccess;
+use App\Models\User;
 use App\Services\NotificationPublisher;
-use Illuminate\Auth\GenericUser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -36,8 +36,8 @@ final class NotificationApiTest extends PostgresTestCase
         $this->recipient = (string) Str::uuid7();
         $this->other = (string) Str::uuid7();
         $this->prefix = 'q06-'.bin2hex(random_bytes(5)).'-';
-        $this->actingAs(new GenericUser(['id' => $this->recipient]));
-        Gate::define(RequireNotificationAccess::MANAGE_TEMPLATES, fn (GenericUser $user): bool => $user->id === $this->recipient);
+        $this->actingAs($this->verifiedActor($this->recipient));
+        Gate::define(RequireNotificationAccess::MANAGE_TEMPLATES, fn (User $user): bool => $user->id === $this->recipient);
     }
 
     protected function tearDown(): void
@@ -108,7 +108,7 @@ final class NotificationApiTest extends PostgresTestCase
         $this->getJson(self::INBOX.'?kind=security')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', 'Account password changed');
 
-        $this->actingAs(new GenericUser(['id' => $this->other]));
+        $this->actingAs($this->verifiedActor($this->other));
         $this->getJson(self::PREFERENCES)->assertOk()->assertJsonPath('data.course_updates', true);
         $this->getJson(self::INBOX)->assertOk()->assertJsonCount(0, 'data');
     }
@@ -180,6 +180,11 @@ final class NotificationApiTest extends PostgresTestCase
     {
         return $this->postJson(self::TEMPLATES, $this->fields())
             ->assertCreated()->assertJsonPath('data.version', 1)->json('data.id');
+    }
+
+    private function verifiedActor(string $id): User
+    {
+        return (new User)->forceFill(['id' => $id, 'status' => 'active', 'email_verified_at' => now()]);
     }
 
     /**

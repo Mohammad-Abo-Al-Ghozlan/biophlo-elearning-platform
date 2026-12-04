@@ -44,3 +44,16 @@ Implemented ordered, paginated public reads and capability-gated admin CRUD for 
 - `npm run verify:frontend` passed. No frontend wiring or hosted rollout was performed.
 
 Before release, review the [C01 contract](BACKEND_TAXONOMY_C01.md) against F05 and wire real admin authentication and authorization (I01/I05). Future course and resource schemas must use restrictive taxonomy foreign keys; the FK in this task's tests is not a shipped course or resource schema.
+
+## 4 December 2026 — F05 database/API baseline and I01 learner identity
+
+**Owner:** Mohammad Abo Al Ghozlan · **Reviewer:** Somaya Al Minawi, pending · **Branch:** `feat/f05-i01-foundation`, based on `main` at `dbb2192`.
+
+| Task | Implemented and verified locally | Still needed |
+| --- | --- | --- |
+| **F05 · Database and API baseline** | Added the [ERDs, constraints, retention rules, and migration ownership](BACKEND_BASELINE_F05.md), identity/session/cache migrations, the [OpenAPI base](API_BASELINE.openapi.json), and per-response request IDs. Existing module payloads and migrations remain compatible. | Somaya reviews constraints and the API contract; validate runtime grants and TLS on isolated Supabase staging before promotion. |
+| **I01 · Authoritative identity** | Added [Fortify/Sanctum learner signup, sign-in, verification, current identity, and sign-out](BACKEND_IDENTITY_I01.md). Runtime role assignment is limited to learners in PostgreSQL. Existing learner inbox access requires an active, verified account; admin capability gates stay closed by default. | Review auth and the same-origin deployment boundary, verify real mail delivery on staging, and wire up the frontend after the remaining identity policies are in place. |
+
+Verification: 68 backend tests without PostgreSQL and 45 tests against disposable PostgreSQL 17 passed. Fresh migration, repeat migration, and rollback/reapply of the two new migrations passed. The PostgreSQL suite verified invalid record rejection, generic login failures, role limits, session rotation/revocation, verified inbox access, and cookie flags. A local HTTP smoke test returned 419 without a CSRF token and confirmed registration, login, sign-out, and the unverified identity gate. PHP lint/Pint, Larastan, OpenAPI lint, the 136-route frontend build and runtime checks, and the fixture tests all passed.
+
+**Next for Mohammad:** I05 (permission policies and ownership checks) is the priority because it unblocks L03 course publication. I02 (verification/reset hardening) and I03 (MFA and recovery codes) can proceed independently; I04 (one active session) follows I03. No deployment or hosted database change was made.

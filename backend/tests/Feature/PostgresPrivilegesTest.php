@@ -57,6 +57,9 @@ final class PostgresPrivilegesTest extends PostgresTestCase
             'write health marker' => ["DELETE FROM biophlo.foundation_markers WHERE name = 'api-foundation-v1'"],
             'change taxonomy type' => ["UPDATE biophlo.taxonomies SET type = 'grades' WHERE false"],
             'truncate taxonomies' => ['TRUNCATE TABLE biophlo.taxonomies'],
+            'change identity status' => ["UPDATE biophlo.users SET status = 'suspended' WHERE false"],
+            'change role keys' => ["UPDATE biophlo.roles SET key = 'staff' WHERE false"],
+            'drop role memberships' => ['DELETE FROM biophlo.user_roles WHERE false'],
             'assume migrator role' => ['SET ROLE biophlo_migrator'],
         ];
     }
