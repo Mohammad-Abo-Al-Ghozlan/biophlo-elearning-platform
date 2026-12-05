@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use stdClass;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 final class MediaVault implements BadgeArtworkResolver
@@ -111,15 +112,54 @@ final class MediaVault implements BadgeArtworkResolver
         return $result;
     }
 
-    public function record(string $id): ?stdClass
+    public function record(string $id, bool $lock = false): ?stdClass
     {
-        return DB::table(self::TABLE)->where('id', $id)->where('status', 'ready')->first();
+        $query = DB::table(self::TABLE)->where('id', $id)->where('status', 'ready')
+            ->whereNull('archived_at')->whereNull('deleted_at');
+        if ($lock) {
+            $query->sharedLock();
+        }
+
+        return $query->first();
+    }
+
+    public function canAttachCover(User $actor, string $id): bool
+    {
+        $record = $this->record($id, lock: true);
+
+        return $record !== null && $record->purpose === 'public_image' && $record->visibility === 'public'
+            && $this->canRead($actor, $record);
+    }
+
+    public function pdf(string $id, bool $lock = false): ?stdClass
+    {
+        $record = $this->record($id, $lock);
+
+        return $record !== null && $record->purpose === 'private_document'
+            && $record->visibility === 'private' && $record->mime_type === 'application/pdf' ? $record : null;
+    }
+
+    public function downloadFile(stdClass $record): StreamedResponse
+    {
+        return Storage::disk('biophlo-'.$record->visibility)->download($record->object_key, $record->filename, [
+            'Content-Type' => $record->mime_type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function purge(stdClass $record): void
+    {
+        foreach ([self::QUARANTINE, 'biophlo-'.$record->visibility] as $disk) {
+            if (! Storage::disk($disk)->delete($record->object_key)) {
+                throw new RuntimeException('Media storage deletion failed.');
+            }
+        }
     }
 
     public function rescan(string $id): ?string
     {
         $result = DB::transaction(function () use ($id): ?array {
-            $record = DB::table(self::TABLE)->where('id', $id)->where('status', 'quarantined')->lockForUpdate()->first();
+            $record = DB::table(self::TABLE)->where('id', $id)->where('status', 'quarantined')
+                ->whereNull('archived_at')->whereNull('deleted_at')->lockForUpdate()->first();
             if ($record === null) {
                 return null;
             }
@@ -187,7 +227,7 @@ final class MediaVault implements BadgeArtworkResolver
         if (! $actor instanceof User) {
             return null;
         }
-        $record = $this->record($mediaId);
+        $record = $this->record($mediaId, lock: true);
         if ($record === null || $record->purpose !== 'badge_artwork' || ! $this->canRead($actor, $record)) {
             return null;
         }

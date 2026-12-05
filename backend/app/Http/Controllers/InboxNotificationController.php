@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\NotificationEvent;
 use App\Http\Middleware\RequireNotificationAccess;
 use App\Http\Resources\NotificationResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\InboxNotification;
 use App\Services\NotificationPreferences;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,8 +25,7 @@ final class InboxNotificationController
         $filters = Validator::make($request->query(), [
             'kind' => ['sometimes', 'required', 'in:course,answer,achievement,digest,security'],
             'unread' => ['sometimes', 'required', 'in:true,false,1,0'],
-            'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
-            'per_page' => ['sometimes', 'required', 'integer', 'between:1,100'],
+            ...PaginatedResource::rules(),
         ])->validate();
 
         $unreadCount = (clone $visible)->whereNull('read_at')->count();
@@ -43,17 +43,8 @@ final class InboxNotificationController
             }
         }
 
-        $page = $visible->orderByDesc('created_at')->orderByDesc('id')
-            ->paginate(perPage: (int) ($filters['per_page'] ?? 50), page: (int) ($filters['page'] ?? 1));
-
-        return response()->json([
-            'data' => NotificationResource::collection($page->getCollection()),
-            'meta' => [
-                'page' => $page->currentPage(),
-                'per_page' => $page->perPage(),
-                'total' => $page->total(),
-                'unread_count' => $unreadCount,
-            ],
+        return PaginatedResource::fromQuery($visible->orderByDesc('created_at')->orderByDesc('id'), $filters, NotificationResource::class, [
+            'unread_count' => $unreadCount,
         ]);
     }
 

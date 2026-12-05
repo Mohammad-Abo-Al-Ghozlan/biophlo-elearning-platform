@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\NotificationTemplateRequest;
-use App\Http\Resources\AdminListing;
 use App\Http\Resources\NotificationTemplateResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\NotificationTemplate;
 use App\Services\NotificationTemplateText;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -19,7 +19,7 @@ final class NotificationTemplateController
     {
         $templates = NotificationTemplate::query()->orderBy('event_key')->orderBy('channel')->orderBy('locale');
 
-        return AdminListing::response($templates, $request, NotificationTemplateResource::class);
+        return PaginatedResource::response($templates, $request, NotificationTemplateResource::class);
     }
 
     public function show(string $id): NotificationTemplateResource

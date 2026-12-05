@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CohortMembersRequest;
 use App\Http\Requests\CohortWriteRequest;
-use App\Http\Resources\AdminListing;
 use App\Http\Resources\CohortMemberResource;
 use App\Http\Resources\CohortResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\Cohort;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +24,7 @@ final class CohortController
 
     public function index(Request $request): JsonResponse
     {
-        return AdminListing::response(Cohort::query()->orderBy('name')->orderBy('id'), $request, CohortResource::class);
+        return PaginatedResource::response(Cohort::query()->orderBy('name')->orderBy('id'), $request, CohortResource::class);
     }
 
     public function store(CohortWriteRequest $request): JsonResponse
@@ -70,7 +70,7 @@ final class CohortController
             $cohort = Cohort::query()->sharedLock()->findOrFail($id);
             $members = $cohort->members()->getQuery()->orderBy('learner_id');
 
-            return AdminListing::response($members, $request, CohortMemberResource::class);
+            return PaginatedResource::response($members, $request, CohortMemberResource::class);
         });
     }
 

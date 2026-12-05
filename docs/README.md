@@ -10,7 +10,7 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Backend engineering handbook](Biophlo_Backend_Engineering_Handbook.pdf) | Recreated 69-task working register and release gates |
 | [Foundation system design](BACKEND_FOUNDATION_DESIGN.md) | F01 decisions, F02 trust boundaries, F03 gates, R01 runtime design |
 | [Database and API baseline](BACKEND_BASELINE_F05.md) | F05 ERDs, migration ownership, constraints, retention and API conventions |
-| [OpenAPI contract](API_BASELINE.openapi.json) | Health, public taxonomy and I01 identity endpoints |
+| [OpenAPI contract](API_BASELINE.openapi.json) | Health, identity, public course catalog and the F07 taxonomy CRUD example |
 | [Learner identity](BACKEND_IDENTITY_I01.md) | I01 local browser flow, signup, verification, sessions and security boundaries |
 | [Identity, course publication, and storage](BACKEND_SECURITY_AND_RELEASE.md) | I02–I05, L03, C04 and T01 API contracts, policy, scheduling and rollout |
 | [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
@@ -30,16 +30,25 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 
 ## F06 Foundation fixtures
 
-Run these commands from the repository root. The first prints the fixture bundle as JSON. The second checks repeatability, IDs, references and synthetic accounts.
+After [setting up and migrating the local backend](BACKEND_DEVELOPMENT.md#local-setup-f02f03), run the Artisan command from `backend`:
+
+```sh
+php artisan fixtures:seed-foundation
+```
+
+The command uses the migration connection on loopback for `biophlo_dev` in the `local` environment or `biophlo_ci` in `testing`. A second run preserves existing records and the published course version. The seed creates active cohorts, synthetic staff and learners, category assignments, course outlines, and resource metadata. The public fixture course goes through the normal publication workflow. The resource fixtures include metadata for a study guide and a worksheet. See the [C06 library contract](frontend/BACKEND_INTEGRATION.md#c06-resources-and-past-papers-api) to attach an approved PDF to a draft.
+
+Run these from the repository root to inspect the bundle, regenerate the manifest used by Laravel, or test the factories:
 
 ```sh
 node scripts/seed-fixtures.mjs
+node scripts/seed-fixtures.mjs --write
 node --test scripts/fixtures/foundation.test.mjs
 ```
 
-The [fixture bundle](../scripts/fixtures/foundation.mjs) includes synthetic users, categories, courses, resources, cohorts and memberships. It covers verified, unverified and suspended learners, public published and private draft content, and a learner shared by two cohorts. The [factories](../scripts/fixtures/factories.mjs) use stable fixture keys and fixed timestamps so tests can reuse individual records. Give each record a unique key within its entity type. Test identities use `biophlo.example.test` and carry no credentials.
+The [fixture source](../scripts/fixtures/foundation.mjs) covers verified, unverified and suspended learners, public published and private draft content, and a learner shared by two cohorts. The [factories](../scripts/fixtures/factories.mjs) use stable fixture keys and fixed timestamps. Give each record a unique key within its entity type and regenerate the [Laravel manifest](../backend/database/fixtures/foundation.json) after edits. Test identities use `biophlo.example.test`. The seeder hashes a random throwaway password per new account and discards the plaintext. The manifest is credential-free.
 
-The command emits data without a database connection. F06 database seeding depends on the F05 migrations and approved identity setup. After those land, map the bundle to the Laravel models and managed test identities, and verify that running the database seeder twice leaves one row per fixture. The fixture resource entries provide metadata for mapping to test assets. [Engineering handbook, F05 and F06](Biophlo_Backend_Engineering_Handbook.pdf#page=12)
+The PostgreSQL integration test verifies repeatability, publication, collision rollback, and the environment guard. [Integration test](../backend/tests/Feature/FoundationFixtureSeederTest.php) · [Engineering handbook, F05 and F06](Biophlo_Backend_Engineering_Handbook.pdf#page=12)
 
 ## Missing original artifact
 The original 29-page Biophlo_Backend_Task_Distribution_Mohammad_Somaya.pdf could not be retrieved from the research session for this commit. Place the actual PDF in docs/ when available. The summary is not a substitute for the original 71-task register.

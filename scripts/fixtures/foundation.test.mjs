@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { makeCategory, makeUser } from "./factories.mjs";
@@ -12,6 +13,8 @@ test("the seed command emits identical, parseable fixture JSON on repeated runs"
   const first = run();
   assert.equal(run(), first);
   assert.deepEqual(JSON.parse(first), buildFoundationFixtures());
+  const stored = readFileSync(new URL("../../backend/database/fixtures/foundation.json", import.meta.url), "utf8");
+  assert.deepEqual(JSON.parse(stored), JSON.parse(first));
 });
 
 test("factory IDs are stable across field changes and unique across kinds and keys", () => {
@@ -26,9 +29,10 @@ test("factory IDs are stable across field changes and unique across kinds and ke
 });
 
 test("fixtures contain unique IDs and valid domain relationships", () => {
-  const { users, categories, courses, resources, cohorts, cohort_members: memberships } =
+  const { users, categories, courses, course_modules: modules, course_lessons: lessons,
+    resources, cohorts, cohort_members: memberships } =
     buildFoundationFixtures();
-  const groups = [users, categories, courses, resources, cohorts, memberships];
+  const groups = [users, categories, courses, modules, lessons, resources, cohorts, memberships];
   assert.ok(groups.every((group) => group.length > 0));
 
   const records = groups.flat();
@@ -42,12 +46,18 @@ test("fixtures contain unique IDs and valid domain relationships", () => {
   const userById = new Map(users.map((user) => [user.id, user]));
   const categoryIds = new Set(categories.map(({ id }) => id));
   const courseById = new Map(courses.map((course) => [course.id, course]));
+  const moduleById = new Map(modules.map((module) => [module.id, module]));
   const cohortIds = new Set(cohorts.map(({ id }) => id));
 
   for (const course of courses) {
     assert.ok(categoryIds.has(course.category_id));
     assert.equal(userById.get(course.instructor_id)?.role, "instructor");
   }
+  for (const module of modules) {
+    assert.ok(courseById.has(module.course_id));
+    assert.ok(lessons.some((lesson) => lesson.module_id === module.id));
+  }
+  for (const lesson of lessons) assert.ok(moduleById.has(lesson.module_id));
   for (const resource of resources) {
     assert.ok(categoryIds.has(resource.category_id));
     assert.equal(courseById.get(resource.course_id)?.category_id, resource.category_id);

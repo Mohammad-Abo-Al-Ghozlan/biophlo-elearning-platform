@@ -1,0 +1,197 @@
+{
+  "fixture_version": 1,
+  "users": [
+    {
+      "id": "d227a061-b99f-5586-876f-37da52d708f6",
+      "display_name": "Fixture Instructor",
+      "email": "instructor@biophlo.example.test",
+      "role": "instructor",
+      "status": "active",
+      "email_verified_at": "2026-01-01T00:00:00.000Z",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "18c27935-9026-5afe-afc8-772303fc2330",
+      "display_name": "Fixture Learner A",
+      "email": "learner-a@biophlo.example.test",
+      "role": "learner",
+      "status": "active",
+      "email_verified_at": "2026-01-01T00:00:00.000Z",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "739e512a-0525-55d9-8e95-52d9bba9751e",
+      "display_name": "Fixture Learner B",
+      "email": "learner-b@biophlo.example.test",
+      "role": "learner",
+      "status": "active",
+      "email_verified_at": "2026-01-01T00:00:00.000Z",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "f3876e7d-0f9a-5db9-8c0e-7281f504088c",
+      "display_name": "Fixture Unverified Learner",
+      "email": "learner-unverified@biophlo.example.test",
+      "role": "learner",
+      "status": "active",
+      "email_verified_at": null,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "78fd597f-3bba-5087-9932-11b033767f18",
+      "display_name": "Fixture Suspended Learner",
+      "email": "learner-suspended@biophlo.example.test",
+      "role": "learner",
+      "status": "suspended",
+      "email_verified_at": "2026-01-01T00:00:00.000Z",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "1bdcac7b-e341-5057-974c-3b65502236eb",
+      "display_name": "Fixture Publisher",
+      "email": "publisher@biophlo.example.test",
+      "role": "admin",
+      "status": "active",
+      "email_verified_at": "2026-01-01T00:00:00.000Z",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "f5d369b6-7431-5b22-93d9-c10d930d2a51",
+      "slug": "fixture-cell-biology",
+      "name": "Fixture Cell Biology",
+      "sort_order": 1,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "e4ae0689-4deb-59c9-af41-05693f80dbca",
+      "slug": "fixture-ecology",
+      "name": "Fixture Ecology",
+      "sort_order": 2,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "courses": [
+    {
+      "id": "a4e36820-a9ad-53a4-913b-ce6c7dd62e8e",
+      "slug": "fixture-cells",
+      "title": "Fixture Course on Cells",
+      "short_description": "Compare cell diagrams and identify the structures shown.",
+      "category_id": "f5d369b6-7431-5b22-93d9-c10d930d2a51",
+      "instructor_id": "d227a061-b99f-5586-876f-37da52d708f6",
+      "status": "published",
+      "visibility": "public",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "published_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "9ad05bdd-5c63-5941-9837-3d7cef8419f1",
+      "slug": "fixture-ecosystems",
+      "title": "Fixture Course on Ecosystems",
+      "short_description": "Use an example food web to describe how organisms interact.",
+      "category_id": "e4ae0689-4deb-59c9-af41-05693f80dbca",
+      "instructor_id": "d227a061-b99f-5586-876f-37da52d708f6",
+      "status": "draft",
+      "visibility": "private",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "published_at": null
+    }
+  ],
+  "course_modules": [
+    {
+      "id": "d3a9b2cf-8bb8-5e88-96eb-580b88e548ca",
+      "course_id": "a4e36820-a9ad-53a4-913b-ce6c7dd62e8e",
+      "title": "Cell Structures",
+      "position": 1,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "6e63bc3c-90e4-507d-99e4-a83ea3b9d081",
+      "course_id": "9ad05bdd-5c63-5941-9837-3d7cef8419f1",
+      "title": "Ecosystem Interactions",
+      "position": 1,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "course_lessons": [
+    {
+      "id": "4bf1697a-0619-51d6-8171-04d82fda25a4",
+      "module_id": "d3a9b2cf-8bb8-5e88-96eb-580b88e548ca",
+      "title": "Reading a Cell Diagram",
+      "type": "article",
+      "position": 1,
+      "preview_enabled": true,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "dcb8afb5-b607-58c6-a0f9-f05d23901182",
+      "module_id": "6e63bc3c-90e4-507d-99e4-a83ea3b9d081",
+      "title": "Reading a Food Web",
+      "type": "article",
+      "position": 1,
+      "preview_enabled": false,
+      "created_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "resources": [
+    {
+      "id": "f5c7f967-275c-57b2-837e-b4093ce57fe6",
+      "slug": "fixture-cell-diagram-guide",
+      "title": "Fixture Cell Diagram Guide",
+      "summary": "A reference for labeling structures in a practice diagram.",
+      "category_id": "f5d369b6-7431-5b22-93d9-c10d930d2a51",
+      "course_id": "a4e36820-a9ad-53a4-913b-ce6c7dd62e8e",
+      "status": "published",
+      "visibility": "public",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "published_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "9912aef8-55da-58e7-91b1-44c5c88325a7",
+      "slug": "fixture-food-web-worksheet",
+      "title": "Fixture Food Web Worksheet",
+      "summary": "Practice identifying producers and consumers in a food web.",
+      "category_id": "e4ae0689-4deb-59c9-af41-05693f80dbca",
+      "course_id": "9ad05bdd-5c63-5941-9837-3d7cef8419f1",
+      "status": "draft",
+      "visibility": "private",
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "published_at": null
+    }
+  ],
+  "cohorts": [
+    {
+      "id": "8c1ea203-0c1e-5ad2-89ff-a721e951c89a",
+      "name": "Fixture Cohort A",
+      "description": "Two learners for roster and scoped-list tests.",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "30d6e5d2-7b41-5413-92b5-7843a983bd19",
+      "name": "Fixture Cohort B",
+      "description": "One shared member for testing cohort isolation.",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+  "cohort_members": [
+    {
+      "id": "7c75c456-5c6b-509b-837c-0e50f859a697",
+      "cohort_id": "8c1ea203-0c1e-5ad2-89ff-a721e951c89a",
+      "learner_id": "18c27935-9026-5afe-afc8-772303fc2330",
+      "joined_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "1af42be6-c63e-5a3f-9abe-1630fd399867",
+      "cohort_id": "8c1ea203-0c1e-5ad2-89ff-a721e951c89a",
+      "learner_id": "739e512a-0525-55d9-8e95-52d9bba9751e",
+      "joined_at": "2026-01-01T00:00:00.000Z"
+    },
+    {
+      "id": "7da49575-5a49-5107-949a-7b7d76ad702f",
+      "cohort_id": "30d6e5d2-7b41-5413-92b5-7843a983bd19",
+      "learner_id": "739e512a-0525-55d9-8e95-52d9bba9751e",
+      "joined_at": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

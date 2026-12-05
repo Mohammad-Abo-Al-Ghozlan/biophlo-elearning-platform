@@ -21,6 +21,7 @@ final class CourseWriteRequest extends FormRequest
             'short_description' => ['sometimes', 'nullable', ...$text, 'max:500'],
             'description' => ['sometimes', 'nullable', ...$text, 'max:30000'],
             'instructor_id' => ['sometimes', 'nullable', 'uuid'],
+            'cover_media_id' => ['sometimes', 'nullable', 'uuid'],
             'objectives' => ['sometimes', 'array', 'list', 'max:30'],
             'objectives.*' => ['required', ...$text, 'max:500'],
             'requirements' => ['sometimes', 'array', 'list', 'max:30'],

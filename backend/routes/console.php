@@ -1,11 +1,23 @@
 <?php
 
+use App\Services\AnnouncementPublication;
 use App\Services\CoursePublication;
+use App\Services\FoundationFixtureSeeder;
 use App\Services\MediaVault;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
+
+Artisan::command('fixtures:seed-foundation', function (FoundationFixtureSeeder $seeder): void {
+    try {
+        $seeder->seed();
+    } catch (LogicException $error) {
+        $this->fail($error->getMessage());
+    }
+
+    $this->info('Foundation fixtures are ready.');
+})->purpose('Seed synthetic foundation fixtures into a local development or test database');
 
 Artisan::command('identity:bootstrap-owner {id} {--confirm}', function (): void {
     $id = $this->argument('id');
@@ -42,6 +54,13 @@ Artisan::command('courses:publish-due', function (CoursePublication $publication
 });
 
 Schedule::command('courses:publish-due')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('announcements:publish-due', function (AnnouncementPublication $publication): void {
+    $counts = $publication->publishDue();
+    $this->info(sprintf('Published: %d; returned to draft: %d.', $counts['published'], $counts['returned_to_draft']));
+});
+
+Schedule::command('announcements:publish-due')->everyMinute()->withoutOverlapping(5);
 
 Artisan::command('media:rescan {id}', function (MediaVault $vault): void {
     $id = $this->argument('id');

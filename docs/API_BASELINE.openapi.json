@@ -41,12 +41,133 @@
         "summary": "List active taxonomy values",
         "parameters": [
           { "name": "type", "in": "query", "schema": { "$ref": "#/components/schemas/TaxonomyType" } },
+          { "$ref": "#/components/parameters/Page" },
+          { "$ref": "#/components/parameters/PerPage" }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TaxonomyPage" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      }
+    },
+    "/api/v1/admin/taxonomies/{type}": {
+      "parameters": [{ "$ref": "#/components/parameters/TaxonomyTypePath" }],
+      "get": {
+        "operationId": "listManagedTaxonomies",
+        "summary": "List active and archived values for one taxonomy type",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Page" }, { "$ref": "#/components/parameters/PerPage" }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TaxonomyPage" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      },
+      "post": {
+        "operationId": "createTaxonomy",
+        "summary": "Create a taxonomy value",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": {
+            "allOf": [{ "$ref": "#/components/schemas/TaxonomyWrite" }, { "required": ["name", "slug"] }]
+          } } }
+        },
+        "responses": {
+          "201": { "$ref": "#/components/responses/TaxonomyItem" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      }
+    },
+    "/api/v1/admin/taxonomies/{type}/{id}": {
+      "parameters": [
+        { "$ref": "#/components/parameters/TaxonomyTypePath" },
+        { "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }
+      ],
+      "get": {
+        "operationId": "getTaxonomy",
+        "summary": "Read a value within the requested taxonomy type",
+        "security": [{ "sessionCookie": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/TaxonomyItem" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      },
+      "patch": {
+        "operationId": "updateTaxonomy",
+        "summary": "Edit, archive or restore a taxonomy value",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/TaxonomyWrite" } } }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/TaxonomyItem" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      },
+      "delete": {
+        "operationId": "deleteTaxonomy",
+        "summary": "Delete an unreferenced taxonomy value",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [{ "$ref": "#/components/parameters/Csrf" }],
+        "responses": {
+          "204": { "$ref": "#/components/responses/NoContent" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/TaxonomyInUse" },
+          "419": { "$ref": "#/components/responses/CsrfFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" },
+          "500": { "$ref": "#/components/responses/InternalFailure" }
+        }
+      }
+    },
+    "/api/v1/courses": {
+      "get": {
+        "operationId": "listPublicCourses",
+        "summary": "List published public courses",
+        "description": "Filters use taxonomy IDs from the current release and combine with AND. The course ID breaks sort ties.",
+        "parameters": [
+          { "name": "q", "in": "query", "description": "Case-insensitive literal search across title, subtitle and summary.", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "subject_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "category_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "curriculum_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "exam_board_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "grade_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "level_id", "in": "query", "schema": { "type": "string", "format": "uuid" } },
+          { "name": "sort", "in": "query", "description": "Newest release first or case-insensitive title ascending.", "schema": { "enum": ["newest", "title"], "default": "newest" } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1 } },
           { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } }
         ],
         "responses": {
           "200": {
-            "description": "Values ordered by type, sort order and slug, with pagination metadata.",
+            "description": "A page of released course summaries.",
             "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
             "content": {
               "application/json": {
@@ -54,14 +175,49 @@
                   "type": "object",
                   "required": ["data", "meta"],
                   "properties": {
-                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Taxonomy" } },
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/CatalogCourse" } },
                     "meta": { "$ref": "#/components/schemas/PageMeta" }
                   }
                 }
               }
             }
           },
-          "422": { "$ref": "#/components/responses/ValidationFailure" }
+          "422": { "$ref": "#/components/responses/ValidationFailure" },
+          "429": { "$ref": "#/components/responses/Throttled" }
+        }
+      }
+    },
+    "/api/v1/courses/{slug}": {
+      "get": {
+        "operationId": "getPublishedCourse",
+        "summary": "Read a public or unlisted course by slug",
+        "description": "Uses the current published release. Unlisted courses are accessible to anyone with the slug and are omitted from the catalog list. Preview fields describe availability. Preview playback requires a separate endpoint.",
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Released course details and ordered outline metadata.",
+            "headers": {
+              "X-Request-ID": { "$ref": "#/components/headers/RequestId" },
+              "X-Robots-Tag": { "description": "Sent for unlisted courses.", "schema": { "const": "noindex" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": { "data": { "$ref": "#/components/schemas/CatalogCourseDetail" } }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No accessible published course has this slug.",
+            "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "429": { "$ref": "#/components/responses/Throttled" }
         }
       }
     },
@@ -238,6 +394,9 @@
       "RequestId": { "description": "Server-generated request correlation ID.", "schema": { "type": "string", "format": "uuid" } }
     },
     "parameters": {
+      "Page": { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 10000, "default": 1 } },
+      "PerPage": { "name": "per_page", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 } },
+      "TaxonomyTypePath": { "name": "type", "in": "path", "required": true, "schema": { "$ref": "#/components/schemas/TaxonomyType" } },
       "Csrf": {
         "name": "X-XSRF-TOKEN",
         "in": "header",
@@ -246,6 +405,41 @@
       }
     },
     "responses": {
+      "TaxonomyItem": {
+        "description": "A taxonomy value.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": {
+          "type": "object", "required": ["data"], "properties": { "data": { "$ref": "#/components/schemas/Taxonomy" } }
+        } } }
+      },
+      "TaxonomyPage": {
+        "description": "Values ordered by type, sort order and slug. An empty result returns an empty data array.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": {
+          "type": "object", "required": ["data", "meta"], "properties": {
+            "data": { "type": "array", "items": { "$ref": "#/components/schemas/Taxonomy" } },
+            "meta": { "$ref": "#/components/schemas/PageMeta" }
+          }
+        } } }
+      },
+      "TaxonomyInUse": {
+        "description": "An existing record references the taxonomy value. Archive the value to hide it from public lists.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "allOf": [
+          { "$ref": "#/components/schemas/Error" },
+          { "required": ["code"], "properties": { "code": { "const": "taxonomy_in_use" } } }
+        ] } } }
+      },
+      "NotFound": {
+        "description": "The requested resource is unavailable at this path.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InternalFailure": {
+        "description": "An unexpected server failure. Use X-Request-ID for correlation.",
+        "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" }, "example": { "message": "Server Error" } } }
+      },
       "NoContent": {
         "description": "Completed without a response body.",
         "headers": { "X-Request-ID": { "$ref": "#/components/headers/RequestId" } }
@@ -309,7 +503,92 @@
           "total": { "type": "integer", "minimum": 0 }
         }
       },
+      "CatalogCourse": {
+        "type": "object",
+        "required": ["id", "slug", "title", "subtitle", "short_description", "locale", "estimated_study_minutes", "published_at", "lesson_count", "duration_seconds", "preview_available", "taxonomies"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "slug": { "type": "string" },
+          "title": { "type": "string" },
+          "subtitle": { "type": ["string", "null"] },
+          "short_description": { "type": "string" },
+          "locale": { "type": "string" },
+          "estimated_study_minutes": { "type": ["integer", "null"] },
+          "cover_image_url": { "type": ["string", "null"], "format": "uri-reference", "description": "Approved public cover image from the current course release." },
+          "published_at": { "type": "string", "format": "date-time" },
+          "lesson_count": { "type": "integer", "minimum": 0 },
+          "duration_seconds": { "type": ["integer", "null"], "minimum": 0, "description": "Sum of known lesson durations. Null when all durations are unknown." },
+          "preview_available": { "type": "boolean", "description": "At least one released lesson is marked for preview." },
+          "taxonomies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "type", "name", "slug"],
+              "properties": {
+                "id": { "type": "string", "format": "uuid" },
+                "type": { "$ref": "#/components/schemas/TaxonomyType" },
+                "name": { "type": "string" },
+                "slug": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "CatalogCourseDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/CatalogCourse" },
+          {
+            "type": "object",
+            "required": ["description", "objectives", "requirements", "meta_title", "meta_description", "modules"],
+            "properties": {
+              "description": { "type": ["string", "null"] },
+              "objectives": { "type": "array", "items": { "type": "string" } },
+              "requirements": { "type": "array", "items": { "type": "string" } },
+              "meta_title": { "type": ["string", "null"] },
+              "meta_description": { "type": ["string", "null"] },
+              "modules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "title", "position", "lessons"],
+                  "properties": {
+                    "id": { "type": "string", "format": "uuid" },
+                    "title": { "type": "string" },
+                    "position": { "type": "integer", "minimum": 1 },
+                    "lessons": { "type": "array", "items": { "$ref": "#/components/schemas/CatalogLesson" } }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "CatalogLesson": {
+        "type": "object",
+        "required": ["id", "title", "type", "duration_seconds", "position", "preview_available"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "title": { "type": "string" },
+          "type": { "enum": ["video", "article", "quiz", "assignment"] },
+          "duration_seconds": { "type": ["integer", "null"], "minimum": 0 },
+          "position": { "type": "integer", "minimum": 1 },
+          "preview_available": { "type": "boolean" }
+        }
+      },
       "TaxonomyType": { "enum": ["subjects", "categories", "curricula", "exam-boards", "grades", "levels"] },
+      "TaxonomyWrite": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "^[^<>\\u0000-\\u001F\\u007F]+$" },
+          "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+          "sort_order": { "type": "integer", "minimum": 0, "maximum": 999999, "description": "Defaults to zero on creation." },
+          "is_active": { "type": "boolean", "description": "Defaults to true on creation." },
+          "id": false,
+          "type": false,
+          "created_at": false,
+          "updated_at": false
+        }
+      },
       "Taxonomy": {
         "type": "object",
         "required": ["id", "type", "name", "slug", "sort_order", "is_active"],

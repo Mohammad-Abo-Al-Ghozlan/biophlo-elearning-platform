@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
  * @property string $id
  * @property string $status
  * @property string|null $instructor_id
+ * @property string|null $cover_media_id
  * @property string|null $short_description
  * @property Carbon|null $enrollment_opens_at
  * @property Carbon|null $enrollment_closes_at
@@ -39,7 +40,7 @@ final class Course extends Model
     protected $dateFormat = 'Y-m-d H:i:sP';
 
     protected $fillable = [
-        'slug', 'title', 'subtitle', 'short_description', 'description', 'locale', 'instructor_id',
+        'slug', 'title', 'subtitle', 'short_description', 'description', 'locale', 'instructor_id', 'cover_media_id',
         'objectives', 'requirements', 'estimated_study_minutes', 'assessment_strategy', 'visibility',
         'enrollment_opens_at', 'enrollment_closes_at', 'seat_limit', 'meta_title', 'meta_description', 'canonical_url',
     ];

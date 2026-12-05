@@ -59,6 +59,28 @@ export function makeCourse(key, { title, summary, category, instructor, status =
   };
 }
 
+export function makeCourseModule(key, course, { title, position = 1 }) {
+  return {
+    id: fixtureId("course-module", `${course.id}:${key}`),
+    course_id: course.id,
+    title,
+    position,
+    created_at: createdAt,
+  };
+}
+
+export function makeCourseLesson(key, module, { title, position = 1, previewEnabled = false }) {
+  return {
+    id: fixtureId("course-lesson", `${module.id}:${key}`),
+    module_id: module.id,
+    title,
+    type: "article",
+    position,
+    preview_enabled: previewEnabled,
+    created_at: createdAt,
+  };
+}
+
 export function makeResource(key, { title, summary, category, course, status = "draft", visibility = "private" }) {
   return {
     id: fixtureId("resource", key),

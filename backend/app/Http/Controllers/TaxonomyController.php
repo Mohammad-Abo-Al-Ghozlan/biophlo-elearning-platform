@@ -3,39 +3,36 @@
 namespace App\Http\Controllers;
 
 use App\Enums\TaxonomyType;
+use App\Http\ApiErrorResponse;
+use App\Http\Requests\TaxonomyIndexRequest;
 use App\Http\Requests\TaxonomyWriteRequest;
+use App\Http\Resources\PaginatedResource;
 use App\Http\Resources\TaxonomyResource;
 use App\Models\Taxonomy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class TaxonomyController
 {
-    public function index(Request $request): JsonResponse
+    public function index(TaxonomyIndexRequest $request): JsonResponse
     {
-        $filters = Validator::make($request->query(), [
-            'type' => ['sometimes', 'required', Rule::enum(TaxonomyType::class)],
-        ])->validate();
-
+        $filters = $request->validated();
         $query = Taxonomy::query()->where('is_active', true);
         if (isset($filters['type'])) {
             $query->where('type', $filters['type']);
         }
 
-        return $this->listing($query, $request);
+        return $this->listing($query, $filters);
     }
 
-    public function adminIndex(Request $request, TaxonomyType $type): JsonResponse
+    public function adminIndex(TaxonomyIndexRequest $request, TaxonomyType $type): JsonResponse
     {
-        return $this->listing(Taxonomy::query()->where('type', $type->value), $request);
+        return $this->listing(Taxonomy::query()->where('type', $type->value), $request->validated());
     }
 
     public function show(TaxonomyType $type, string $id): TaxonomyResource
@@ -79,10 +76,7 @@ final class TaxonomyController
                 throw $exception;
             }
 
-            return response()->json([
-                'code' => 'taxonomy_in_use',
-                'message' => 'This taxonomy value is in use. Archive it instead.',
-            ], 409);
+            return ApiErrorResponse::conflict('taxonomy_in_use', 'This taxonomy value is in use. Archive it instead.');
         }
 
         abort_if($deleted === 0, 404);
@@ -90,25 +84,15 @@ final class TaxonomyController
         return response()->noContent();
     }
 
-    /** @param Builder<Taxonomy> $query */
-    private function listing(Builder $query, Request $request): JsonResponse
+    /**
+     * @param  Builder<Taxonomy>  $query
+     * @param  array<string, mixed>  $paging
+     */
+    private function listing(Builder $query, array $paging): JsonResponse
     {
-        $paging = Validator::make($request->query(), [
-            'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
-            'per_page' => ['sometimes', 'required', 'integer', 'between:1,100'],
-        ])->validate();
+        $query->orderBy('type')->orderBy('sort_order')->orderBy('slug');
 
-        $page = $query->orderBy('type')->orderBy('sort_order')->orderBy('slug')
-            ->paginate(perPage: (int) ($paging['per_page'] ?? 50), page: (int) ($paging['page'] ?? 1));
-
-        return response()->json([
-            'data' => TaxonomyResource::collection($page->getCollection()),
-            'meta' => [
-                'page' => $page->currentPage(),
-                'per_page' => $page->perPage(),
-                'total' => $page->total(),
-            ],
-        ]);
+        return PaginatedResource::fromQuery($query, $paging, TaxonomyResource::class);
     }
 
     /** @return Builder<Taxonomy> */

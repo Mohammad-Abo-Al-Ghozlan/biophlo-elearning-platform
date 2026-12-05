@@ -21,7 +21,17 @@ All row responses use `data: {id, type, name, slug, sort_order, is_active}`. Lis
 
 - `biophlo.taxonomies` is private. Its UUID is generated server-side. `type` and `id` are immutable on update. Slugs are lowercase ASCII kebab-case, unique **per type**, including archived rows, and PostgreSQL enforces the rule for concurrent writes.
 - Archiving hides a taxonomy from discovery and preserves existing references. Downstream schemas must index the taxonomy FK and use **ON DELETE RESTRICT**. New assignments require a value of the expected type that is still active. L01 uses a composite FK to `biophlo.taxonomies(id, type)` to enforce both the reference and the type. [L01 course metadata API](BACKEND_COURSES_L01.md)
-- Public reads do not require sign-in. Admin requests resolve the user on Laravel's server-side guard and require the `manage-taxonomies` ability. Unauthenticated requests return 401; authenticated callers without permission return 403. The branch deliberately defines no grants: I01/I05 must connect the approved authenticated session/CSRF and policy before any admin is enabled. Do not assign this ability to a frontend role flag or a user-supplied header.
-- Run the migration via the existing migrator login before serving the new routes. Runtime access is limited to row operations and updates of the permitted columns. Rolling back the migration drops the taxonomy table and its data; the rollback test runs only on a disposable database. No taxonomy seeds, Supabase Auth, frontend wiring, or deployment are included.
+- Public reads are anonymous. Laravel authorizes admin requests through `manage-taxonomies`, which I05 grants to active, verified owners and admins. Missing identity returns `401` and denied permission returns `403`. Browser mutations use the same-origin session and CSRF token.
+- Run the migration through the migrator login. Runtime access is limited to the documented row operations and writable columns. Migration rollback drops the taxonomy table and requires a disposable database for testing.
 
-See [backend setup and PostgreSQL verification](BACKEND_DEVELOPMENT.md) and the [progress log](BACKEND_PROGRESS.md).
+## F07 CRUD reference
+
+`TaxonomyResource` allowlists fields and wraps single results in `data`. `PaginatedResource` standardizes paging limits and returns `data` with `meta.page`, `meta.per_page`, and `meta.total`. Both an empty collection and a page beyond the last result return `200` with `data: []`. The total remains the count before pagination.
+
+`TaxonomyIndexRequest` validates query parameters. `TaxonomyWriteRequest` requires `name` and `slug` on create, validates supplied fields on PATCH, and rejects server-owned fields. The controller persists only validated fields. The database's typed unique slug constraint also maps to `422` with `errors.slug` when requests collide.
+
+A delete rejected by a restrictive taxonomy reference returns `409` with `code: "taxonomy_in_use"`. An ID outside the requested type returns `404`. Use the response status and any documented domain code in client branches. Failed API responses carry `X-Request-ID`. Unexpected exceptions use a generic JSON message and omit debug diagnostics, while field errors and protocol headers remain available.
+
+The PostgreSQL CRUD suite uses real admin and taxonomy fixtures, including a course reference that exercises `taxonomy_in_use`. `Tests\TestCase` provides `assertApiPage`, `assertApiError`, and `assertApiRequestId` for other feature tests. `Tests\PostgresTestCase` provides `fixtureUser` and `fixtureTaxonomy` for disposable database tests.
+
+[OpenAPI CRUD contract](API_BASELINE.openapi.json) · [Backend setup and PostgreSQL verification](BACKEND_DEVELOPMENT.md)
