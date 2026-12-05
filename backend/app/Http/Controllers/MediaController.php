@@ -57,9 +57,7 @@ final class MediaController
         $record = $this->vault->record($id);
         abort_unless($record !== null && $request->query('viewer') === $actor->id && $this->vault->canRead($actor, $record), 404);
 
-        return Storage::disk('biophlo-'.$record->visibility)->download($record->object_key, $record->filename, [
-            'Content-Type' => $record->mime_type, 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'no-store, private',
-        ]);
+        return $this->vault->downloadFile($record);
     }
 
     public function publicImage(string $id): StreamedResponse

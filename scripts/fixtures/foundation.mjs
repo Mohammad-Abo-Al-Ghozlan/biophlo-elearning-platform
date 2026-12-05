@@ -3,11 +3,17 @@ import {
   makeCohort,
   makeCohortMember,
   makeCourse,
+  makeCourseLesson,
+  makeCourseModule,
   makeResource,
   makeUser,
 } from "./factories.mjs";
 
 export function buildFoundationFixtures() {
+  const publisher = makeUser("publisher", {
+    displayName: "Fixture Publisher",
+    role: "admin",
+  });
   const instructor = makeUser("instructor", {
     displayName: "Fixture Instructor",
     role: "instructor",
@@ -41,6 +47,9 @@ export function buildFoundationFixtures() {
     instructor,
   });
 
+  const cellModule = makeCourseModule("introduction", cells, { title: "Cell Structures" });
+  const ecologyModule = makeCourseModule("introduction", ecosystems, { title: "Ecosystem Interactions" });
+
   const cellGuide = makeResource("cell-diagram-guide", {
     title: "Fixture Cell Diagram Guide",
     summary: "A reference for labeling structures in a practice diagram.",
@@ -67,9 +76,14 @@ export function buildFoundationFixtures() {
 
   return {
     fixture_version: 1,
-    users: [instructor, learnerA, learnerB, unverifiedLearner, suspendedLearner],
+    users: [instructor, learnerA, learnerB, unverifiedLearner, suspendedLearner, publisher],
     categories: [cellBiology, ecology],
     courses: [cells, ecosystems],
+    course_modules: [cellModule, ecologyModule],
+    course_lessons: [
+      makeCourseLesson("overview", cellModule, { title: "Reading a Cell Diagram", previewEnabled: true }),
+      makeCourseLesson("overview", ecologyModule, { title: "Reading a Food Web" }),
+    ],
     resources: [cellGuide, ecologyWorksheet],
     cohorts: [cohortA, cohortB],
     cohort_members: [

@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Route;
+use RuntimeException;
 use Tests\TestCase;
 
 final class ApiBaselineTest extends TestCase
@@ -13,13 +16,8 @@ final class ApiBaselineTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonStructure(['message', 'errors' => ['type']]);
 
-        $id = $healthy->headers->get('X-Request-ID');
-        $errorId = $invalid->headers->get('X-Request-ID');
-        $uuid = '/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D';
-        $this->assertIsString($id);
-        $this->assertIsString($errorId);
-        $this->assertMatchesRegularExpression($uuid, $id);
-        $this->assertMatchesRegularExpression($uuid, $errorId);
+        $id = $this->assertApiRequestId($healthy);
+        $errorId = $this->assertApiRequestId($invalid);
         $this->assertNotSame($id, $errorId);
     }
 
@@ -29,5 +27,19 @@ final class ApiBaselineTest extends TestCase
             ->assertUnauthorized()
             ->assertExactJson(['message' => 'Unauthenticated.'])
             ->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_debug_mode_still_redacts_api_failures_and_keeps_protocol_headers(): void
+    {
+        Config::set('app.debug', true);
+        Route::get('/api/v1/admin/test-failure', static fn () => throw new RuntimeException('Internal diagnostic text.'));
+
+        $this->assertApiError($this->get('/api/v1/admin/test-failure'), 500)
+            ->assertExactJson(['message' => 'Server Error'])
+            ->assertHeader('Cache-Control', 'no-store, private');
+
+        $this->assertApiError($this->post('/api/v1/taxonomies'), 405)->assertHeader('Allow', 'GET, HEAD')
+            ->assertJsonMissingPath('trace')->assertJsonMissingPath('exception')->assertJsonMissingPath('file');
+        $this->assertApiError($this->get('/api/v1/taxonomies?page=0'), 422)->assertJsonValidationErrors('page');
     }
 }

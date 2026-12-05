@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CourseWriteRequest;
 use App\Http\Resources\CourseResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\Course;
 use App\Models\Taxonomy;
 use App\Models\User;
 use App\Services\AccessPolicy;
+use App\Services\MediaVault;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
@@ -24,29 +27,18 @@ final class CourseController
 {
     public const ASSIGN_INSTRUCTOR = 'assign-course-instructor';
 
+    public function __construct(private readonly MediaVault $media) {}
+
     public function index(Request $request, AccessPolicy $policies): JsonResponse
     {
-        $paging = Validator::make($request->query(), [
-            'page' => ['sometimes', 'required', 'integer', 'between:1,10000'],
-            'per_page' => ['sometimes', 'required', 'integer', 'between:1,100'],
-        ])->validate();
-
+        $paging = Validator::make($request->query(), PaginatedResource::rules())->validate();
         $query = Course::query()->with('taxonomies')->orderByDesc('updated_at')->orderByDesc('id');
         $actor = $request->user();
         if ($actor instanceof User && ! $policies->allows($actor, 'manage-courses')) {
             $query->whereIn('id', $policies->assignments($actor)->select('course_id'));
         }
-        $page = $query
-            ->paginate(perPage: (int) ($paging['per_page'] ?? 50), page: (int) ($paging['page'] ?? 1));
 
-        return response()->json([
-            'data' => CourseResource::collection($page->getCollection()),
-            'meta' => [
-                'page' => $page->currentPage(),
-                'per_page' => $page->perPage(),
-                'total' => $page->total(),
-            ],
-        ]);
+        return PaginatedResource::fromQuery($query, $paging, CourseResource::class);
     }
 
     public function show(string $id): CourseResource
@@ -56,14 +48,14 @@ final class CourseController
 
     public function store(CourseWriteRequest $request): JsonResponse
     {
-        $course = DB::transaction(fn (): Course => $this->save(new Course, $request->validated()));
+        $course = DB::transaction(fn (): Course => $this->save(new Course, $request->validated(), $request->user()));
 
         return (new CourseResource($course))->response()->setStatusCode(201);
     }
 
     public function update(CourseWriteRequest $request, string $id): CourseResource
     {
-        $course = DB::transaction(fn (): Course => $this->save($this->lockDraft($id), $request->validated()));
+        $course = DB::transaction(fn (): Course => $this->save($this->lockDraft($id), $request->validated(), $request->user()));
 
         return new CourseResource($course);
     }
@@ -92,13 +84,21 @@ final class CourseController
     }
 
     /** @param array<string, mixed> $fields */
-    private function save(Course $course, array $fields): Course
+    private function save(Course $course, array $fields, ?Authenticatable $actor): Course
     {
         if (array_key_exists('instructor_id', $fields)) {
             $fields['instructor_id'] = $fields['instructor_id'] === null ? null : strtolower($fields['instructor_id']);
             if ($fields['instructor_id'] !== $course->instructor_id
                 && Gate::denies(self::ASSIGN_INSTRUCTOR, [$fields['instructor_id'], $course])) {
                 throw ValidationException::withMessages(['instructor_id' => 'Select an eligible instructor.']);
+            }
+        }
+
+        if (isset($fields['cover_media_id'])) {
+            $fields['cover_media_id'] = strtolower($fields['cover_media_id']);
+            if ($fields['cover_media_id'] !== $course->cover_media_id
+                && (! $actor instanceof User || ! $this->media->canAttachCover($actor, $fields['cover_media_id']))) {
+                throw ValidationException::withMessages(['cover_media_id' => 'Select an approved public image.']);
             }
         }
 

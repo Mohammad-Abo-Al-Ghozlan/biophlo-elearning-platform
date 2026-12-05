@@ -128,7 +128,7 @@ final class CoursePublication
 
         return [
             'course' => $course->only([
-                'id', 'slug', 'title', 'subtitle', 'short_description', 'description', 'locale', 'instructor_id', 'visibility',
+                'id', 'slug', 'title', 'subtitle', 'short_description', 'description', 'locale', 'instructor_id', 'visibility', 'cover_media_id',
                 'enrollment_opens_at', 'enrollment_closes_at', 'seat_limit', 'objectives', 'requirements', 'estimated_study_minutes',
                 'assessment_strategy', 'meta_title', 'meta_description', 'canonical_url',
             ]),
@@ -150,7 +150,7 @@ final class CoursePublication
         $version = (int) DB::table('biophlo.course_versions')->where('course_id', $course->id)->max('version') + 1;
         $id = (string) Str::uuid7();
         DB::table('biophlo.course_versions')->insert([
-            'id' => $id, 'course_id' => $course->id, 'published_by' => $actor->id,
+            'id' => $id, 'course_id' => $course->id, 'published_by' => $actor->id, 'cover_media_id' => $course->cover_media_id,
             'version' => $version, 'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
         ]);
         $this->saveState($course, 'published', ['current_version_id' => $id]);

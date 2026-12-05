@@ -35,7 +35,7 @@ erDiagram
 
 ## API baseline
 
-The [OpenAPI base](API_BASELINE.openapi.json) covers the shipped health probe, public taxonomy and I01 identity paths, plus reusable error and pagination schemas. For other shipped modules, use their contracts in the [docs index](README.md); the base does not claim they are fully described.
+The [OpenAPI base](API_BASELINE.openapi.json) covers health, identity, the public course catalog, and the F07 taxonomy CRUD example. It includes shared error and pagination schemas. See the [F07 CRUD reference](BACKEND_TAXONOMY_C01.md#f07-crud-reference) for the reusable Laravel resources, requests, and test helpers.
 
 - Business reads and writes live under `/api/v1`. Laravel's cookie and identity endpoints use their conventional root paths.
 - Return a resource in `data`; lists return `data` and `meta: {page, per_page, total}`. Defaults: page 1, page size 50, maximum 100; order with an explicit tie-breaker. Use allowlisted query filters and stable IDs.

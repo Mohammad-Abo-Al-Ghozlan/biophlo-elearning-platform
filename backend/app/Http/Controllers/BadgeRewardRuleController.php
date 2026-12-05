@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\BadgeRewardRuleRequest;
-use App\Http\Resources\AdminListing;
 use App\Http\Resources\BadgeRewardRuleResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\BadgeRewardRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ final class BadgeRewardRuleController
 
     public function index(Request $request): JsonResponse
     {
-        return AdminListing::response(BadgeRewardRule::query()->orderBy('name')->orderBy('id'), $request, BadgeRewardRuleResource::class);
+        return PaginatedResource::response(BadgeRewardRule::query()->orderBy('name')->orderBy('id'), $request, BadgeRewardRuleResource::class);
     }
 
     public function store(BadgeRewardRuleRequest $request): JsonResponse

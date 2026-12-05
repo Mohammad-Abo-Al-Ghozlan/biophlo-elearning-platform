@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\ApiErrorResponse;
 use App\Http\Middleware\AssignRequestId;
 use App\Http\Middleware\EnsureCurrentBrowserSession;
 use App\Http\Middleware\RequireHttps;
@@ -49,6 +50,9 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request): bool => RequireTrustedOrigin::protectedSurface($request) || $request->expectsJson(),
         );
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request): Response {
+            if (RequireTrustedOrigin::protectedSurface($request)) {
+                $response = ApiErrorResponse::redact($response);
+            }
             $id = $request->attributes->get(AssignRequestId::ATTRIBUTE);
             if (is_string($id)) {
                 $response->headers->set(AssignRequestId::HEADER, $id);

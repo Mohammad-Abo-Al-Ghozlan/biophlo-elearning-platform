@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\AdminAnnouncementController;
 use App\Http\Controllers\BadgeDefinitionController;
 use App\Http\Controllers\BadgeRewardRuleController;
 use App\Http\Controllers\CohortController;
+use App\Http\Controllers\CourseCatalogController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseLessonController;
 use App\Http\Controllers\CourseOutlineController;
@@ -10,10 +12,14 @@ use App\Http\Controllers\CoursePrerequisiteController;
 use App\Http\Controllers\CoursePublicationController;
 use App\Http\Controllers\CurrentIdentityController;
 use App\Http\Controllers\InboxNotificationController;
+use App\Http\Controllers\LearnerAnnouncementController;
 use App\Http\Controllers\ManualBadgeAwardController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\NotificationTemplateController;
 use App\Http\Controllers\ReadinessController;
+use App\Http\Controllers\ResourceLibraryController;
+use App\Http\Controllers\StructuredContentController;
 use App\Http\Controllers\TaxonomyController;
 use App\Http\Middleware\AuthJsonResponse;
 use App\Http\Middleware\RequireAchievementPermission;
@@ -22,11 +28,43 @@ use App\Http\Middleware\RequireCohortAccess;
 use App\Http\Middleware\RequireCourseManager;
 use App\Http\Middleware\RequireNotificationAccess;
 use App\Http\Middleware\RequireTaxonomyManager;
+use App\Services\AnnouncementAudience;
+use App\Services\ResourceLibrary;
+use App\Services\StructuredContent;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health/ready', ReadinessController::class)->name('health.readiness');
 Route::get('/taxonomies', [TaxonomyController::class, 'index']);
-Route::get('/media/{id}/image', [MediaController::class, 'publicImage'])->whereUuid('id');
+Route::get('/site', [StructuredContentController::class, 'site']);
+Route::get('/pages/{slug}', [StructuredContentController::class, 'page']);
+Route::prefix('{library}')->where(['library' => 'resources|past-papers'])->name('library.')
+    ->controller(ResourceLibraryController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{slug}', 'show')->name('show');
+        Route::get('/{id}/download', 'download')->whereUuid('id')->name('download');
+        Route::get('/{id}/file', 'file')->whereUuid('id')->middleware('signed:relative')->name('file');
+    });
+Route::prefix('admin/{library}')->where(['library' => 'resources|past-papers'])->name('admin.library.')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', 'can:'.ResourceLibrary::MANAGE])
+    ->controller(ResourceLibraryController::class)->group(function (): void {
+        Route::get('/', 'adminIndex')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{id}', 'adminShow')->whereUuid('id')->name('show');
+        Route::patch('/{id}', 'update')->whereUuid('id')->name('update');
+        Route::post('/{id}/publish', 'publish')->whereUuid('id')->name('publish');
+        Route::delete('/{id}', 'destroy')->whereUuid('id')->name('destroy');
+    });
+Route::get('/courses', [CourseCatalogController::class, 'index']);
+Route::get('/courses/{slug}', [CourseCatalogController::class, 'show'])->where('slug', '(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*');
+Route::get('/media/{id}/image', [MediaController::class, 'publicImage'])->whereUuid('id')->name('media.image');
+Route::prefix('admin/media')->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', 'can:access-media-library'])
+    ->controller(MediaLibraryController::class)->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{id}', 'show')->whereUuid('id');
+        Route::patch('/{id}', 'update')->whereUuid('id');
+        Route::delete('/{id}', 'destroy')->whereUuid('id');
+        Route::get('/{id}/references', 'references')->whereUuid('id')->can('manage-media');
+    });
 Route::middleware(RequireActiveIdentity::class.':verified')->controller(MediaController::class)->group(function (): void {
     Route::post('/admin/media/uploads', 'create');
     Route::post('/admin/media/uploads/{id}/content', 'receive')->whereUuid('id')->name('media.upload.receive');
@@ -36,6 +74,44 @@ Route::middleware(RequireActiveIdentity::class.':verified')->controller(MediaCon
 Route::get('/me', CurrentIdentityController::class)
     ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
     ->name('identity.me');
+
+Route::prefix('admin/content')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', 'can:'.StructuredContent::MANAGE])
+    ->controller(StructuredContentController::class)->group(function (): void {
+        Route::get('/', 'inventory');
+        Route::get('/pages/{slug}', 'draftPage');
+        Route::put('/pages/{slug}', 'savePage');
+        Route::post('/pages/{slug}/publish', 'publishPage');
+        Route::get('/menus/{menuKey}', 'draftMenu');
+        Route::put('/menus/{menuKey}', 'saveMenu');
+        Route::post('/menus/{menuKey}/publish', 'publishMenu');
+    });
+
+Route::prefix('admin/announcements')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', 'can:access-announcements-admin'])
+    ->controller(AdminAnnouncementController::class)->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/{id}', 'show')->whereUuid('id');
+        Route::patch('/{id}', 'update')->whereUuid('id');
+        Route::delete('/{id}', 'destroy')->whereUuid('id');
+        Route::post('/{id}/publish', 'publish')->whereUuid('id');
+    });
+
+Route::prefix('admin/courses/{courseId}/announcement-cohorts')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified', 'can:'.AnnouncementAudience::MANAGE])
+    ->controller(AdminAnnouncementController::class)->group(function (): void {
+        Route::get('/', 'courseCohorts')->whereUuid('courseId');
+        Route::put('/', 'replaceCourseCohorts')->whereUuid('courseId');
+    });
+
+Route::prefix('me/announcements')
+    ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])
+    ->controller(LearnerAnnouncementController::class)->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/read-all', 'readAll');
+        Route::patch('/{id}', 'update')->whereUuid('id');
+    });
 
 Route::prefix('admin/courses/{courseId}')
     ->middleware([AuthJsonResponse::class, RequireActiveIdentity::class.':verified'])

@@ -2,6 +2,8 @@
 
 namespace Tests;
 
+use App\Enums\TaxonomyType;
+use App\Models\Taxonomy;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +14,9 @@ abstract class PostgresTestCase extends TestCase
 {
     /** @var list<string> */
     private array $fixtureUsers = [];
+
+    /** @var list<string> */
+    private array $fixtureTaxonomies = [];
 
     protected function setUp(): void
     {
@@ -40,9 +45,25 @@ abstract class PostgresTestCase extends TestCase
         return User::query()->findOrFail($id);
     }
 
+    /** @param array{name?: string, slug?: string, sort_order?: int, is_active?: bool} $attributes */
+    protected function fixtureTaxonomy(TaxonomyType $type, array $attributes = []): Taxonomy
+    {
+        $taxonomy = new Taxonomy($attributes + [
+            'name' => 'Synthetic taxonomy', 'slug' => 'fixture-'.Str::lower((string) Str::ulid()),
+        ]);
+        $taxonomy->type = $type;
+        $taxonomy->save();
+        $this->fixtureTaxonomies[] = $taxonomy->id;
+
+        return $taxonomy->refresh();
+    }
+
     protected function tearDown(): void
     {
         try {
+            if ($this->fixtureTaxonomies !== []) {
+                Taxonomy::query()->whereKey($this->fixtureTaxonomies)->delete();
+            }
             if ($this->fixtureUsers !== []) {
                 $migration = DB::connection('pgsql_migrations');
                 $migration->table('biophlo.notifications')->whereIn('recipient_id', $this->fixtureUsers)->delete();

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Contracts\BadgeArtworkResolver;
 use App\Http\Requests\BadgeDefinitionRequest;
-use App\Http\Resources\AdminListing;
 use App\Http\Resources\BadgeDefinitionResource;
+use App\Http\Resources\PaginatedResource;
 use App\Models\BadgeDefinition;
 use App\Models\Course;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -20,7 +20,7 @@ final class BadgeDefinitionController
 {
     public function index(Request $request): JsonResponse
     {
-        return AdminListing::response(BadgeDefinition::query()->orderBy('name')->orderBy('id'), $request, BadgeDefinitionResource::class);
+        return PaginatedResource::response(BadgeDefinition::query()->orderBy('name')->orderBy('id'), $request, BadgeDefinitionResource::class);
     }
 
     public function store(BadgeDefinitionRequest $request): JsonResponse
