@@ -33,7 +33,7 @@ C04 supplies `BadgeArtworkResolver` to authorize the actor's attachment and retu
 
 ## Reward rules and manual awards
 
-Create a reward rule with `name`, positive `required_badges`, `reward_kind: "bonus_resource"`, and the resource UUID as `target_id`. `description` is optional. `active` and `repeatable` default to false. The `assign-badge-reward-resource` gate must authorize the actor to use the resource as a reward. Monetary rewards, free-course unlocks, and custom rewards are outside the accepted kinds. A02 owns eligibility, fulfillment, and earned or redemption counts.
+Create a reward rule with `name`, positive `required_badges`, `reward_kind: "bonus_resource"` or `"free_course"`, and the published target UUID as `target_id`. `description` is optional. `active` and `repeatable` default to false; free courses cannot be repeatable. A02 checks target permissions, counts and fulfillment through the [award and enrollment services](BACKEND_PLATFORM_DELIVERY.md). Monetary and custom rewards are not supported.
 
 Manual award requests accept `badge_id`, `learner_id`, `reason`, and a UUID `client_request_id`. The endpoint passes the authenticated actor and request fields to A02's `ManualBadgeAwarder` service. A02 validates the definition and learner, records the audit reason, and handles retries by request ID. An unconfigured service returns 503.
 

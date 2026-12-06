@@ -115,7 +115,7 @@ final class BadgeConfigurationApiTest extends PostgresTestCase
             'reward_kind' => 'bonus_resource',
             'target_id' => $target,
         ];
-        foreach (['discount', 'free_course', 'custom_reward'] as $unsupported) {
+        foreach (['discount', 'custom_reward'] as $unsupported) {
             $this->postJson(self::REWARDS, array_replace($fields, ['reward_kind' => $unsupported]))
                 ->assertUnprocessable()->assertJsonValidationErrors('reward_kind');
         }

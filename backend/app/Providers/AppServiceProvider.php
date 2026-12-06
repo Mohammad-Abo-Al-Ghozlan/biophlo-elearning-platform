@@ -3,12 +3,16 @@
 namespace App\Providers;
 
 use App\Contracts\BadgeArtworkResolver;
+use App\Contracts\LearningRuntime;
+use App\Contracts\ManualBadgeAwarder;
 use App\Contracts\MediaScanner;
 use App\Contracts\TrustedCourseCompletions;
 use App\Infrastructure\Database\PostgresConnectionPolicy;
+use App\Services\Achievements;
 use App\Services\ClamMediaScanner;
 use App\Services\MediaVault;
-use App\Services\NoTrustedCourseCompletions;
+use App\Services\Runtime\ScormCloud;
+use App\Services\Runtime\TrustedProgress;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -17,8 +21,9 @@ final class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // R06 replaces this with the authoritative progress adapter.
-        $this->app->bind(TrustedCourseCompletions::class, NoTrustedCourseCompletions::class);
+        $this->app->bind(TrustedCourseCompletions::class, TrustedProgress::class);
+        $this->app->bind(LearningRuntime::class, ScormCloud::class);
+        $this->app->bind(ManualBadgeAwarder::class, Achievements::class);
         $this->app->bind(BadgeArtworkResolver::class, MediaVault::class);
         $this->app->bind(MediaScanner::class, ClamMediaScanner::class);
     }

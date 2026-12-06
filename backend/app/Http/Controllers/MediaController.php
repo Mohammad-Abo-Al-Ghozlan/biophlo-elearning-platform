@@ -20,7 +20,7 @@ final class MediaController
     public function create(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'purpose' => ['required', 'in:badge_artwork,public_image,private_document'],
+            'purpose' => ['required', 'in:badge_artwork,public_image,private_document,support_document'],
             'mime_type' => ['required', 'string', Rule::in(array_keys(MediaVault::FORMATS))],
             'size_bytes' => ['required', 'integer', 'between:1,'.MediaVault::LIMIT],
         ]);

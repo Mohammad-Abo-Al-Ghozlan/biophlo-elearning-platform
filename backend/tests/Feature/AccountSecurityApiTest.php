@@ -116,6 +116,28 @@ final class AccountSecurityApiTest extends PostgresTestCase
         $this->getJson('/api/v1/me')->assertUnauthorized();
     }
 
+    public function test_staff_status_change_requires_recent_totp_and_emits_audit(): void
+    {
+        $staff = $this->fixtureUser('admin');
+        $learner = $this->fixtureUser();
+        $this->browser($this->sessionCookie($this->login($staff)->assertAccepted()));
+        $secret = $this->postJson('/mfa/setup')->assertCreated()->json('data.secret');
+        $authenticator = new Google2FA;
+        $first = $authenticator->oathTotp($secret, intdiv(now()->timestamp, 30));
+        $this->browser($this->sessionCookie($this->postJson('/mfa/confirm', ['code' => $first])->assertOk()));
+        $path = '/api/v1/admin/users/'.$learner->id;
+        $payload = ['status' => 'suspended', 'reason' => 'security'];
+        $this->patchJson($path.'/status', $payload)->assertForbidden();
+        $this->travel(35)->seconds();
+        $next = $authenticator->oathTotp($secret, intdiv(now()->timestamp, 30));
+        $this->postJson('/api/v1/admin/security/reauthenticate', ['current_password' => self::PASSWORD, 'code' => $next])->assertOk();
+        $this->patchJson($path.'/roles', ['role' => 'admin', 'reason' => 'staff_change'])->assertForbidden();
+        $this->patchJson($path.'/status', $payload)->assertOk();
+        $this->assertDatabaseHas('biophlo.users', ['id' => $learner->id, 'status' => 'suspended']);
+        $this->assertDatabaseHas('biophlo.security_audit', ['actor_id' => $staff->id, 'target_id' => $learner->id, 'action' => 'account.status']);
+        $this->travelBack();
+    }
+
     private function login(User $user, string $password = self::PASSWORD): TestResponse
     {
         return $this->postJson('/login', ['email' => $user->email, 'password' => $password]);

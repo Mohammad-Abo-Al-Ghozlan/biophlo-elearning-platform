@@ -37,7 +37,8 @@ final class MediaVault implements BadgeArtworkResolver
     public function intent(User $actor, string $purpose, string $mime, int $size): array
     {
         $this->authorizeUpload($actor, $purpose);
-        if (($purpose === 'private_document') !== ($mime === 'application/pdf') || ($purpose !== 'private_document' && $size > 2097152)) {
+        $document = in_array($purpose, ['private_document', 'support_document'], true);
+        if ($document !== ($mime === 'application/pdf') || ((! $document || $purpose === 'support_document') && $size > 2097152)) {
             throw ValidationException::withMessages(['mime_type' => 'Select an accepted format and size for this upload.']);
         }
         $id = (string) Str::uuid7();
@@ -218,6 +219,10 @@ final class MediaVault implements BadgeArtworkResolver
 
     public function canRead(User $actor, stdClass $record): bool
     {
+        if ($record->purpose === 'support_document') {
+            return $record->owner_id === $actor->id;
+        }
+
         return $this->access->allows($actor, 'manage-media')
             || ($record->owner_id === $actor->id && $this->access->allows($actor, 'manage-own-media'));
     }
@@ -237,6 +242,11 @@ final class MediaVault implements BadgeArtworkResolver
 
     private function authorizeUpload(User $actor, string $purpose): void
     {
+        if ($purpose === 'support_document') {
+            abort_unless($this->access->allows($actor, 'use-learning') || $this->access->allows($actor, 'manage-support'), 403);
+
+            return;
+        }
         abort_unless($this->access->allows($actor, 'manage-media')
             || ($purpose !== 'public_image' && $this->access->allows($actor, 'manage-own-media')), 403);
     }

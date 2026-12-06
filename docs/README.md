@@ -25,6 +25,7 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Admin user acceptance log](T07_UAT_LOG.md) | T07 owner exercises, verification evidence, feedback, and sign-off |
 | [SCORM runtime spike](SCORM_RUNTIME_SPIKE.md) | R01 provider shortlist, sample evidence and sandbox acceptance |
 | [Progress log](BACKEND_PROGRESS.md) | Mohammad's implementation, test evidence, pending gates and ownership |
+| [Platform backend delivery](BACKEND_PLATFORM_DELIVERY.md) | Remaining task implementation, route contracts, and provider/staging gates |
 | [Backend integration](frontend/BACKEND_INTEGRATION.md) | Proposed API/domain contracts and frontend ownership |
 | [Backend research summary](BACKEND_RESEARCH_SUMMARY.md) | Historical context, not the current architecture baseline |
 

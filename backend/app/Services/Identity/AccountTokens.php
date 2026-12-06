@@ -5,6 +5,7 @@ namespace App\Services\Identity;
 use App\Enums\SecurityNotice;
 use App\Models\User;
 use App\Notifications\PasswordResetLink;
+use App\Services\MailOutbox;
 use App\Services\NotificationPublisher;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Support\Carbon;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -27,6 +29,7 @@ final class AccountTokens
     public function __construct(
         private readonly BrowserSessions $sessions,
         private readonly NotificationPublisher $notifications,
+        private readonly MailOutbox $mail,
     ) {}
 
     public function verificationUrl(User $recipient): string
@@ -68,6 +71,11 @@ final class AccountTokens
             $token = $this->issue(self::RESET, $user->id, now()->addMinutes(30));
             // The fragment is read by the UI and is not sent in the browser's navigation request.
             $url = $this->origin().'/reset-password#'.http_build_query(['email' => $user->email, 'token' => $token], encoding_type: PHP_QUERY_RFC3986);
+            if (MailOutbox::shouldQueue()) {
+                $this->mail->enqueue('reset', $user->email, 'Reset your password within 30 minutes: '.$url, now()->addMinutes(30));
+
+                return null;
+            }
 
             return [$user, $url];
         });
@@ -95,6 +103,9 @@ final class AccountTokens
             DB::table(self::VERIFY)->where('user_id', $user->id)->delete();
             $this->sessions->revokeLocked($user->id, 'password_reset');
             $this->notifications->publishSecurityNotice($user->id, SecurityNotice::PasswordChanged);
+            if (MailOutbox::shouldQueue()) {
+                $this->mail->enqueue('security', $user->email, 'Your BIOPHLO password was changed. Review your account security if this was not you. Reference: '.Str::uuid7(), now()->addHours(12));
+            }
         });
     }
 

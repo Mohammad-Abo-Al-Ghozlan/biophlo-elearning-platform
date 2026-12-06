@@ -23,6 +23,8 @@ final class BadgeRewardRule extends Model
 
     public const RESOURCE_REWARD = 'bonus_resource';
 
+    public const COURSE_REWARD = 'free_course';
+
     protected $table = 'biophlo.reward_rules';
 
     protected $dateFormat = 'Y-m-d H:i:sP';

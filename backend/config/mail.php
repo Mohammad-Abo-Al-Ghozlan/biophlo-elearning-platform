@@ -3,6 +3,11 @@
 $local = in_array(env('APP_ENV', 'production'), ['local', 'testing'], true);
 
 return [
+    'delivery' => [
+        'enabled' => (bool) env('BIOPHLO_MAIL_ENABLED', false),
+        'key' => env('RESEND_API_KEY', ''),
+        'webhook_secret' => env('RESEND_WEBHOOK_SECRET', ''),
+    ],
     'default' => env('MAIL_MAILER', $local ? 'array' : 'smtp'),
     'mailers' => [
         'array' => ['transport' => 'array'],

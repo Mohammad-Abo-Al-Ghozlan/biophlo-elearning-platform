@@ -1,10 +1,17 @@
 <?php
 
 use App\Services\AnnouncementPublication;
+use App\Services\BulkOperations;
 use App\Services\CoursePublication;
+use App\Services\DiscussionNotices;
+use App\Services\ExportJobs;
 use App\Services\FoundationFixtureSeeder;
+use App\Services\MailOutbox;
 use App\Services\MediaVault;
+use App\Services\Runtime\PackageImports;
+use App\Services\Runtime\RuntimeProgress;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
@@ -61,6 +68,44 @@ Artisan::command('announcements:publish-due', function (AnnouncementPublication 
 });
 
 Schedule::command('announcements:publish-due')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('learning:work', function (PackageImports $imports, RuntimeProgress $progress): void {
+    if (! Config::boolean('learning.runtime.enabled')) {
+        return;
+    }
+    for ($i = 0; $i < 10 && $progress->reconcileOne(); $i++) {
+        // Drain due results before importing another archive.
+    }
+    $imports->processOne();
+})->purpose('Process private SCORM imports and reconcile provider results');
+
+Schedule::command('learning:work')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('communication:notify', function (DiscussionNotices $notices): void {
+    for ($i = 0; $i < 30 && $notices->processOne(); $i++) {
+        // Notifications and queue acknowledgements commit together.
+    }
+});
+
+Schedule::command('communication:notify')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('mail:deliver-outbox', function (MailOutbox $outbox): void {
+    for ($i = 0; $i < 15 && $outbox->workOne(); $i++) {
+        // Bound each scheduler pass. Pending records remain durable across restarts.
+    }
+});
+
+Schedule::command('mail:deliver-outbox')->everyMinute()->withoutOverlapping(5);
+
+Artisan::command('data:work', function (ExportJobs $exports, BulkOperations $bulk): void {
+    $exports->cleanup();
+    for ($i = 0; $i < 5 && $exports->processOne(); $i++) {
+        // Export processing is bounded per pass.
+    }
+    $bulk->processOne();
+});
+
+Schedule::command('data:work')->everyMinute()->withoutOverlapping(10);
 
 Artisan::command('media:rescan {id}', function (MediaVault $vault): void {
     $id = $this->argument('id');
