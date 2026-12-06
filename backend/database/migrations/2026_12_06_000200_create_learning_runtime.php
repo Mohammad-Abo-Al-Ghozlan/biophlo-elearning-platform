@@ -24,7 +24,7 @@ return new class extends Migration
             $table->string('state', 16)->default('queued');
             $table->string('failure_code', 32)->nullable();
             $table->integer('failures')->default(0);
-            $table->timestampTz('run_after')->useCurrent();
+            $table->timestampTz('run_after', 6)->useCurrent();
             $table->timestampTz('created_at')->useCurrent();
             $table->unique(['course_id', 'sha256']);
             $table->unique(['id', 'course_id']);
@@ -54,10 +54,10 @@ return new class extends Migration
             $table->decimal('percent', 5, 2)->nullable();
             $table->decimal('score', 5, 2)->nullable();
             $table->integer('seconds')->nullable();
-            $table->timestampTz('provider_updated_at')->nullable();
+            $table->timestampTz('provider_updated_at', 6)->nullable();
             $table->timestampTz('registered_at')->nullable();
             $table->timestampTz('launched_at')->nullable();
-            $table->timestampTz('reconcile_after')->nullable();
+            $table->timestampTz('reconcile_after', 6)->nullable();
             $table->integer('sync_failures')->default(0);
             $table->timestampTz('created_at')->useCurrent();
             $table->unique(['enrollment_id', 'sequence']);

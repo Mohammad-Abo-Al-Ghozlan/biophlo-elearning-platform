@@ -23,7 +23,7 @@ return new class extends Migration
             $table->string('state', 16)->default('pending');
             $table->integer('attempts')->default(0);
             $table->timestampTz('expires_at');
-            $table->timestampTz('run_after')->useCurrent();
+            $table->timestampTz('run_after', 6)->useCurrent();
             $table->timestampTz('created_at')->useCurrent();
             $table->index(['state', 'run_after']);
         });

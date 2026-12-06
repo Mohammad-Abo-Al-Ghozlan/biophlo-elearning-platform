@@ -188,7 +188,7 @@ final class RuntimeProgress
             $score = $this->number(data_get($payload, 'score.scaled'), 100);
             $seconds = $this->number($payload['totalSecondsTracked'] ?? null, 2147483647);
             $this->attempts()->where('id', $id)->update([
-                'provider_updated_at' => $updatedAt, 'completion' => $completion ?? $attempt->completion,
+                'provider_updated_at' => $updatedAt->toISOString(), 'completion' => $completion ?? $attempt->completion,
                 'success' => $success ?? $attempt->success, 'percent' => $percent ?? $attempt->percent,
                 'score' => $score ?? $attempt->score, 'seconds' => $seconds === null ? $attempt->seconds : (int) max($seconds, $attempt->seconds ?? 0),
                 'reconcile_after' => $completion === 'completed' ? null : $due, 'sync_failures' => 0,

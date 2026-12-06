@@ -32,7 +32,7 @@ return new class extends Migration
             $table->string('state', 16)->default('queued');
             $table->integer('row_count')->nullable();
             $table->string('failure_code', 24)->nullable();
-            $table->timestampTz('run_after')->useCurrent();
+            $table->timestampTz('run_after', 6)->useCurrent();
             $table->timestampTz('expires_at')->nullable();
             $table->timestampTz('created_at')->useCurrent();
             $table->unique(['requested_by', 'request_id']);
@@ -48,7 +48,7 @@ return new class extends Migration
             $table->char('input_digest', 64);
             $table->jsonb('input');
             $table->jsonb('result')->nullable();
-            $table->timestampTz('run_after')->useCurrent();
+            $table->timestampTz('run_after', 6)->useCurrent();
             $table->timestampTz('created_at')->useCurrent();
             $table->unique(['requested_by', 'request_id']);
             $table->index(['state', 'run_after']);

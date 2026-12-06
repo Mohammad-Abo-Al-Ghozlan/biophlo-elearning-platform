@@ -326,6 +326,14 @@ final class PlatformBacklogApiTest extends PostgresTestCase
         $this->assertFalse($probe);
     }
 
+    public function test_queue_timestamps_do_not_round_due_jobs_up_to_the_next_second(): void
+    {
+        $columns = DB::table('information_schema.columns')->where('table_schema', 'biophlo')
+            ->whereIn('table_name', ['package_versions', 'mail_outbox', 'bulk_jobs', 'export_jobs'])
+            ->where('column_name', 'run_after')->pluck('datetime_precision')->all();
+        $this->assertSame([6, 6, 6, 6], $columns);
+    }
+
     /** @param array<string, mixed> $extra @return array{string, string} */
     private function published(User $admin, array $extra = []): array
     {
