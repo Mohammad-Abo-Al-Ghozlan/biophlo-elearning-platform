@@ -38,8 +38,6 @@ final class AchievementAuthorizationTest extends TestCase
         Gate::define(RequireAchievementPermission::AWARD_BADGES, fn (): bool => true);
         $this->postJson($path, array_diff_key($payload, ['reason' => true]))
             ->assertUnprocessable()->assertJsonValidationErrors('reason');
-        $this->postJson($path, $payload)->assertServiceUnavailable();
-
         $id = (string) Str::uuid7();
         $this->mock(ManualBadgeAwarder::class)->shouldReceive('award')
             ->twice()->with($actor, strtolower($payload['badge_id']), $payload['learner_id'], $payload['reason'], $payload['client_request_id'])

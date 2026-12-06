@@ -33,6 +33,8 @@ use App\Services\ResourceLibrary;
 use App\Services\StructuredContent;
 use Illuminate\Support\Facades\Route;
 
+require __DIR__.'/platform.php';
+
 Route::get('/health/ready', ReadinessController::class)->name('health.readiness');
 Route::get('/taxonomies', [TaxonomyController::class, 'index']);
 Route::get('/site', [StructuredContentController::class, 'site']);

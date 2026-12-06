@@ -17,6 +17,8 @@ final class BadgeRewardRuleController
 {
     public const ASSIGN_RESOURCE = 'assign-badge-reward-resource';
 
+    public const ASSIGN_COURSE = 'assign-badge-reward-course';
+
     public function index(Request $request): JsonResponse
     {
         return PaginatedResource::response(BadgeRewardRule::query()->orderBy('name')->orderBy('id'), $request, BadgeRewardRuleResource::class);
@@ -67,9 +69,13 @@ final class BadgeRewardRuleController
             $fields['target_id'] = strtolower($fields['target_id']);
         }
         $rule->fill($fields);
-        if ((! $rule->exists || $rule->isDirty('target_id') || ($rule->active && $rule->isDirty('active')))
-            && Gate::denies(self::ASSIGN_RESOURCE, [$rule->target_id])) {
-            throw ValidationException::withMessages(['target_id' => 'Select an eligible bonus resource.']);
+        if ($rule->reward_kind === BadgeRewardRule::COURSE_REWARD && $rule->repeatable) {
+            throw ValidationException::withMessages(['repeatable' => 'A course reward can only be redeemed once.']);
+        }
+        $permission = $rule->reward_kind === BadgeRewardRule::COURSE_REWARD ? self::ASSIGN_COURSE : self::ASSIGN_RESOURCE;
+        if ((! $rule->exists || $rule->isDirty(['target_id', 'reward_kind']) || ($rule->active && $rule->isDirty('active')))
+            && Gate::denies($permission, [$rule->target_id])) {
+            throw ValidationException::withMessages(['target_id' => 'Select a published reward target.']);
         }
         $rule->save();
 

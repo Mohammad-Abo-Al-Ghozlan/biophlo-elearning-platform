@@ -77,7 +77,7 @@ final class MediaLibrary
 
     private function scoped(User $actor): Builder
     {
-        $query = DB::table('biophlo.media');
+        $query = DB::table('biophlo.media')->where('purpose', '<>', 'support_document');
         if (! $this->access->allows($actor, 'manage-media')) {
             abort_unless($this->access->allows($actor, 'manage-own-media'), 403);
             $query->where('owner_id', $actor->id);
@@ -88,7 +88,13 @@ final class MediaLibrary
 
     private function requireUnreferenced(string $id): void
     {
-        if (DB::table('biophlo.media_references')->where('media_id', $id)->exists()) {
+        if (DB::table('biophlo.media_references')->where('media_id', $id)->exists()
+            || DB::table('biophlo.badge_awards')->where('image_media_id', $id)->exists()
+            || DB::table('biophlo.user_profiles')->where('avatar_media_id', $id)->exists()
+            || DB::table('biophlo.course_previews')->where('media_id', $id)->exists()
+            || DB::table('biophlo.discussion_posts')->where('attachment_id', $id)->exists()
+            || DB::table('biophlo.site_settings')->where('section', 'brand')->where(fn (Builder $query) => $query
+                ->where('settings->logo_media_id', $id)->orWhere('settings->favicon_media_id', $id)->orWhere('settings->social_media_id', $id))->exists()) {
             throw new HttpResponseException(ApiErrorResponse::conflict('media_in_use', 'This media asset is referenced.'));
         }
     }

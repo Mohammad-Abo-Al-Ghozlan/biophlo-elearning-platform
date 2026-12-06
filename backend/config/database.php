@@ -9,6 +9,7 @@ $postgres = [
     'prefix' => '',
     'prefix_indexes' => true,
     'search_path' => 'biophlo',
+    'timezone' => 'UTC',
     'sslmode' => env('DB_SSLMODE', 'verify-full'),
     'sslrootcert' => env('DB_SSLROOTCERT') ?: '/run/secrets/biophlo-db-ca.pem',
     'options' => [PDO::ATTR_PERSISTENT => false],

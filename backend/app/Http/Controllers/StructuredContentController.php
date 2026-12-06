@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ContentMenuKey;
 use App\Enums\ContentPageSlug;
 use App\Http\Requests\ContentDraftRequest;
+use App\Services\SiteSettings;
 use App\Services\StructuredContent;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,14 +15,38 @@ final class StructuredContentController
 {
     public function __construct(private readonly StructuredContent $content) {}
 
-    public function site(): JsonResponse
+    public function site(Request $request, SiteSettings $settings): JsonResponse
     {
-        return response()->json(['data' => $this->content->site()]);
+        $data = $this->content->site();
+        $brand = array_filter($settings->read('brand'), static fn (mixed $value): bool => $value !== null);
+        $input = $request->validate(['locale' => 'sometimes|required|in:en,ar']);
+        if ($brand !== []) {
+            $data['brand'] = $brand;
+        }
+        if (isset($input['locale'])) {
+            $locale = $settings->locale($input['locale']);
+            $text = $settings->translations($locale, ['site.site_name', 'site.meta_title', 'site.meta_description']);
+            foreach ($text as $key => $value) {
+                $data['brand'][substr($key, 5)] = $value;
+            }
+            $data['localization'] = ['locale' => $locale, 'direction' => $locale === 'ar' ? 'rtl' : 'ltr', 'fallback' => 'en'];
+        }
+
+        return response()->json(['data' => $data]);
     }
 
-    public function page(ContentPageSlug $slug): JsonResponse
+    public function page(Request $request, ContentPageSlug $slug, SiteSettings $settings): JsonResponse
     {
-        return response()->json(['data' => $this->content->publicPage($slug)]);
+        $data = $this->content->publicPage($slug);
+        $input = $request->validate(['locale' => 'sometimes|required|in:en,ar']);
+        if (isset($input['locale'])) {
+            $locale = $settings->locale($input['locale']);
+            $key = 'page.'.$slug->value.'.title';
+            $data['title'] = $settings->translations($locale, [$key])[$key] ?? $data['title'];
+            $data['localization'] = ['locale' => $locale, 'direction' => $locale === 'ar' ? 'rtl' : 'ltr', 'fallback' => 'en'];
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function inventory(): JsonResponse

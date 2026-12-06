@@ -17,7 +17,7 @@ final class SecurityResponse
         if ($request->isSecure() && ! app()->environment(['local', 'testing'])) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
-        if ($request->is('api/v1/me', 'api/v1/me/*', 'api/v1/admin/*', 'api/v1/media/*',
+        if ($request->is('api/v1/me', 'api/v1/me/*', 'api/v1/admin/*', 'api/v1/media/*', 'api/v1/learning/*', 'api/v1/questions*', 'api/v1/conversations*',
             'login', 'logout', 'register', 'email/*', 'forgot-password', 'reset-password', 'mfa', 'mfa/*', 'sanctum/*')) {
             $response->headers->set('Cache-Control', 'no-store, private');
         }
