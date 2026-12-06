@@ -119,7 +119,7 @@ final class RuntimeProgress
     public function reconcileOne(): bool
     {
         $id = DB::transaction(function (): ?string {
-            $row = $this->attempts()->whereNotNull('registered_at')->where('reconcile_after', '<=', now()->utc())
+            $row = $this->attempts()->whereNotNull('registered_at')->whereRaw('reconcile_after <= statement_timestamp()')
                 ->orderBy('reconcile_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first(['id']);
             if ($row !== null) {
                 $this->attempts()->where('id', $row->id)->update(['reconcile_after' => now()->addMinutes(5)->utc()]);

@@ -92,7 +92,7 @@ final class PackageImports
     {
         $table = DB::table('biophlo.package_versions');
         $package = DB::transaction(function () use ($table): ?stdClass {
-            $row = (clone $table)->whereIn('state', ['queued', 'importing'])->where('run_after', '<=', now()->utc())
+            $row = (clone $table)->whereIn('state', ['queued', 'importing'])->whereRaw('run_after <= statement_timestamp()')
                 ->orderBy('run_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first();
             if ($row !== null) {
                 (clone $table)->where('id', $row->id)->update(['run_after' => now()->addMinutes(5)->utc()]);

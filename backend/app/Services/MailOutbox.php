@@ -42,7 +42,7 @@ final class MailOutbox
         }
         $message = DB::transaction(function () use ($table): ?stdClass {
             $record = (clone $table)->where('state', 'pending')->where('expires_at', '>', now()->utc())
-                ->where('run_after', '<=', now()->utc())->orderBy('run_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first();
+                ->whereRaw('run_after <= statement_timestamp()')->orderBy('run_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first();
             if ($record !== null) {
                 (clone $table)->where('id', $record->id)->update(['run_after' => now()->addMinutes(3)->utc()]);
             }

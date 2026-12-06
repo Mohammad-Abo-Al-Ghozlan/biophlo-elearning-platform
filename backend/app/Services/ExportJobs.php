@@ -49,7 +49,7 @@ final class ExportJobs
     public function processOne(): bool
     {
         $job = DB::transaction(function (): ?stdClass {
-            $record = $this->query()->whereIn('state', ['queued', 'processing'])->where('run_after', '<=', now()->utc())
+            $record = $this->query()->whereIn('state', ['queued', 'processing'])->whereRaw('run_after <= statement_timestamp()')
                 ->orderBy('run_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first();
             if ($record !== null) {
                 $this->query()->where('id', $record->id)->update(['state' => 'processing', 'run_after' => now()->addMinutes(5)->utc()]);

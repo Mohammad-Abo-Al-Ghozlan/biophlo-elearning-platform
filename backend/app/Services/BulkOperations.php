@@ -77,7 +77,7 @@ final class BulkOperations
     public function processOne(): bool
     {
         return DB::transaction(function (): bool {
-            $job = $this->jobs()->where('state', 'queued')->where('run_after', '<=', now()->utc())
+            $job = $this->jobs()->where('state', 'queued')->whereRaw('run_after <= statement_timestamp()')
                 ->orderBy('run_after')->orderBy('id')->lock('FOR UPDATE SKIP LOCKED')->first();
             if ($job === null) {
                 return false;
