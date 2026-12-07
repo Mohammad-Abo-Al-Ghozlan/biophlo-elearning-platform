@@ -1,18 +1,18 @@
 # BIOPHLO E-learning Platform
 
-BIOPHLO brings public course discovery, a learner dashboard, and an administration workspace into one platform. The repository contains a React frontend prototype and a separate Laravel API backed by PostgreSQL.
+BIOPHLO brings public course discovery, a learner dashboard, and an administration workspace into one platform. The React app can run in standalone demo mode or connect to the Laravel API backed by PostgreSQL.
 
-[Frontend preview](https://biophlo.vercel.app/) · [Engineering docs](docs/README.md) · [Implementation progress](docs/BACKEND_PROGRESS.md)
+[Frontend preview](https://biophlo.vercel.app/) · [Engineering docs](docs/README.md) · [Local release runbook](docs/LOCAL_RELEASE_PREPARATION.md) · [Implementation progress](docs/BACKEND_PROGRESS.md)
 
 ## Current status
 
 | Area | What works today |
 | --- | --- |
-| Frontend | 136 prototype routes: 37 public, 27 learner, and 72 admin. Built with React 19, TypeScript, Vite, and React Router. Most product workflows still use demo data or browser storage. |
+| Frontend | 136 prototype routes: 37 public, 27 learner, and 72 admin. Opt-in connected mode wires core public, learner and staff workflows; unconnected screens don't show mock results. |
 | Backend | Laravel 13 on PHP 8.4, with a [PostgreSQL and API baseline](docs/BACKEND_BASELINE_F05.md), liveness/readiness checks, and separate runtime and migration roles. |
-| Identity | [Learner signup, password recovery, staff MFA, one active session, and scoped admin access](docs/BACKEND_SECURITY_AND_RELEASE.md) are implemented in Laravel. Frontend wiring and hosted verification are pending. |
-| Content APIs | Public [taxonomy reads](docs/BACKEND_TAXONOMY_C01.md), plus permission-checked course metadata, outlines, [prerequisites](docs/BACKEND_PREREQUISITES_L05.md), publication, media, cohorts, badges and notifications. Live course launch and enrollment are separate work. |
-| Learning runtime | The learner workspace embeds two Articulate Rise SCORM 2004 demos: **Cobots: Robots as Teammates** and **Digital Citizenship for Schools**. Progress and resume are browser-local; managed runtime integration remains pending. |
+| Identity | [Learner signup, password recovery, staff MFA, one active session, and scoped admin access](docs/BACKEND_SECURITY_AND_RELEASE.md) work in connected mode; hosted acceptance is pending. |
+| Content APIs | Public [taxonomy reads](docs/BACKEND_TAXONOMY_C01.md), published catalog and CMS, plus permission-checked courses, [prerequisites](docs/BACKEND_PREREQUISITES_L05.md), access grants, media, cohorts, badges and notifications. |
+| Learning runtime | The demo embeds two Articulate Rise SCORM 2004 samples with browser-local progress. The connected player uses pinned server-side attempts; live provider acceptance is pending. |
 
 ## Run locally
 
@@ -26,6 +26,8 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173), or the URL Vite prints. The prototype runs without Laravel or PostgreSQL.
+
+To use the real APIs locally, run `VITE_BIOPHLO_API_MODE=true npm run dev` after [configuring the backend for the same browser origin](docs/LOCAL_RELEASE_PREPARATION.md#local-connected-mode).
 
 ### Backend
 

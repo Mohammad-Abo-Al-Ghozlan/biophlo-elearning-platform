@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\Identity\AccountTokens;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
@@ -35,13 +36,14 @@ final class AccountRecoveryController
         return response()->noContent();
     }
 
-    public function verify(Request $request, AccountTokens $tokens, string $id, string $hash): Response
+    public function verify(Request $request, AccountTokens $tokens, string $id, string $hash): Response|RedirectResponse
     {
         $actor = $request->user('web');
         $nonce = $request->query('nonce');
         abort_unless($actor instanceof User && is_string($nonce), 403, 'The verification link is invalid.');
         $tokens->verify($actor, $id, $hash, $nonce);
 
-        return response()->noContent();
+        return ($request->expectsJson() ? response()->noContent() : redirect('/auth/verify-email', 303))
+            ->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
     }
 }

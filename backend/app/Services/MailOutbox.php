@@ -20,16 +20,19 @@ final class MailOutbox
         return Config::boolean('mail.delivery.enabled') || ! app()->environment(['local', 'testing']);
     }
 
-    public function enqueue(string $kind, string $email, #[\SensitiveParameter] string $text, Carbon $expires): void
+    public function enqueue(string $kind, string $email, #[\SensitiveParameter] string $text, Carbon $expires): string
     {
         $recipient = strtolower($email);
         $id = (string) Str::uuid7();
+        $key = $this->digest($kind.'|'.$recipient.'|'.$text);
         DB::table('biophlo.mail_outbox')->insertOrIgnore([
             'id' => $id, 'kind' => $kind, 'expires_at' => $expires->utc(),
-            'dedupe_key' => $this->digest($kind.'|'.$recipient.'|'.$text),
+            'dedupe_key' => $key,
             'recipient_key' => $this->digest('recipient|'.$recipient),
             'encrypted_content' => Crypt::encryptString(json_encode(['to' => $recipient, 'text' => $text], JSON_THROW_ON_ERROR)),
         ]);
+
+        return (string) DB::table('biophlo.mail_outbox')->where('dedupe_key', $key)->soleValue('id');
     }
 
     public function workOne(): bool
@@ -54,6 +57,12 @@ final class MailOutbox
         }
         $query = $table->where('id', $message->id)->where('state', 'pending');
         try {
+            if ($message->kind === 'sandbox_check'
+                && (! app()->environment(['local', 'testing']) || ! Config::boolean('learning.provider_sandbox'))) {
+                $query->update(['state' => 'suppressed', 'encrypted_content' => null]);
+
+                return true;
+            }
             $suppressed = DB::table('biophlo.mail_outbox as m')->join('biophlo.delivery_events as e', 'm.provider_id', '=', 'e.provider_id')
                 ->where('m.recipient_key', $message->recipient_key)->whereIn('e.type', ['email.bounced', 'email.complained'])->exists();
             if ($suppressed) {
@@ -62,11 +71,17 @@ final class MailOutbox
                 return true;
             }
             $content = json_decode(Crypt::decryptString($message->encrypted_content), true, flags: JSON_THROW_ON_ERROR);
+            if ($message->kind === 'sandbox_check' && ! in_array($content['to'], ['delivered@resend.dev', 'bounced@resend.dev'], true)) {
+                $query->update(['state' => 'suppressed', 'encrypted_content' => null]);
+
+                return true;
+            }
             $subject = match ($message->kind) {
                 'verify' => 'Verify your BIOPHLO email',
                 'reset' => 'Reset your BIOPHLO password',
                 'invitation' => 'BIOPHLO staff invitation',
                 'security' => 'BIOPHLO account security notice',
+                'sandbox_check' => 'BIOPHLO sandbox delivery check',
                 default => throw new RuntimeException('Unknown transactional email.'),
             };
             $response = Http::connectTimeout(4)->timeout(12)->withoutRedirecting()->acceptJson()->withToken(Config::string('mail.delivery.key'))

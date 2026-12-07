@@ -1,6 +1,6 @@
 # Biophlo engineering documentation
 
-Repository: biophlo-elearning-platform. The frontend remains a prototype with local/demo persistence. The separate Laravel service implements the PostgreSQL and learner identity baseline alongside the module APIs below.
+Repository: biophlo-elearning-platform. The React app defaults to standalone demo mode. Opt-in connected mode uses the Laravel and PostgreSQL APIs for the flows documented below.
 
 | Document | Purpose |
 |---|---|
@@ -14,6 +14,7 @@ Repository: biophlo-elearning-platform. The frontend remains a prototype with lo
 | [Learner identity](BACKEND_IDENTITY_I01.md) | I01 local browser flow, signup, verification, sessions and security boundaries |
 | [Identity, course publication, and storage](BACKEND_SECURITY_AND_RELEASE.md) | I02–I05, L03, C04 and T01 API contracts, policy, scheduling and rollout |
 | [Development and release runbook](BACKEND_DEVELOPMENT.md) | Local/CI commands, Supabase provisioning and branch protection |
+| [Local release preparation](LOCAL_RELEASE_PREPARATION.md) | Connected frontend, disposable restore drill, release checklist, SCORM and email sandbox acceptance |
 | [Taxonomy API](BACKEND_TAXONOMY_C01.md) | C01 routes, taxonomy schema and permissions handoff |
 | [Course metadata API](BACKEND_COURSES_L01.md) | L01 draft course routes, field validation and I05 permissions handoff |
 | [Course outline API](BACKEND_COURSE_OUTLINE_L02.md) | L02 modules, lessons, reordering and preview flags |

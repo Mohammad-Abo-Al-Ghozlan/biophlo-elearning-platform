@@ -26,7 +26,7 @@ Requirements: PHP 8.4 with PDO PostgreSQL, mbstring, XML and curl; Composer 2; P
    php artisan serve --host=127.0.0.1 --port=8000
    ```
 
-   `GET http://127.0.0.1:8000/up` is independent of PostgreSQL. `GET http://127.0.0.1:8000/api/v1/health/ready` returns `200 {"status":"ok"}` with the migrated runtime login and `503 {"status":"unavailable"}` if it cannot read the marker. For a deployed process, give it only the runtime credential; local setup may retain both credentials in the ignored local file for convenience. Start the frontend from the repo root with `npm ci` and `npm run dev`. The SPA is not wired to these health endpoints.
+   `GET http://127.0.0.1:8000/up` is independent of PostgreSQL. `GET http://127.0.0.1:8000/api/v1/health/ready` returns `200 {"status":"ok"}` with the migrated runtime login and `503 {"status":"unavailable"}` if it cannot read the marker. For a deployed process, give it only the runtime credential; local setup may retain both credentials in the ignored local file for convenience. Start the frontend from the repo root with `npm ci` and `npm run dev` for demo mode, or use the [connected development and release runbook](LOCAL_RELEASE_PREPARATION.md#local-connected-mode) to proxy auth and API calls to Laravel.
 
 ### Match CI locally
 

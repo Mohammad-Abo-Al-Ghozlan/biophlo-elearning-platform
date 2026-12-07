@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { findPageByPath, publicPages } from "./data/pageInventory";
+import { apiMode } from "./lib/api";
 import "./styles/admin.css";
 
 const HomePage = lazy(() => import("./pages/public/HomePage"));
 const PublicPage = lazy(() => import("./pages/public/PublicPage").then((module) => ({ default: module.PublicPage })));
 const StudentPage = lazy(() => import("./pages/student/StudentPage").then((module) => ({ default: module.StudentPage })));
 const AdminPage = lazy(() => import("./pages/admin/AdminPage").then((module) => ({ default: module.AdminPage })));
+const ConnectedApp = lazy(() => import("./pages/connected/ConnectedApp").then((module) => ({ default: module.ConnectedApp })));
 
 function RouteBoundary({ children }: { children: ReactNode }) {
   return (
@@ -22,10 +24,11 @@ export default function App() {
   const page = findPageByPath(pathname) ?? publicPages.find((item) => item.id === "not-found")!;
 
   useEffect(() => {
-    document.title = `${page.title} | BIOPHLO`;
+    document.title = apiMode && !findPageByPath(pathname) ? "BIOPHLO" : `${page.title} | BIOPHLO`;
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [page.id, page.title]);
+  }, [page.id, page.title, pathname]);
 
+  if (apiMode) return <RouteBoundary><ConnectedApp pathname={pathname} /></RouteBoundary>;
   if (page.id === "home") return <RouteBoundary><HomePage /></RouteBoundary>;
   if (page.area === "student") return <RouteBoundary><StudentPage key={page.id} page={page} /></RouteBoundary>;
   if (page.area === "admin") return <RouteBoundary><AdminPage key={page.id} page={page} /></RouteBoundary>;

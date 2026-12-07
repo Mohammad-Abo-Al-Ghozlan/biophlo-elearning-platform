@@ -12,15 +12,19 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { PageDefinition } from "../../types";
+import type { Identity } from "../../lib/api";
 import { studentNavigation } from "./studentData";
 
 type StudentLayoutProps = {
   page: PageDefinition;
   children: ReactNode;
   fullBleed?: boolean;
+  identity?: Identity;
+  onSignOut?: () => void;
+  signingOut?: boolean;
 };
 
-export function StudentLayout({ page, children, fullBleed = false }: StudentLayoutProps) {
+export function StudentLayout({ page, children, fullBleed = false, identity, onSignOut, signingOut }: StudentLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -72,7 +76,7 @@ export function StudentLayout({ page, children, fullBleed = false }: StudentLayo
                   <Link className={`student-nav__item ${active ? "is-active" : ""}`} to={item.path} key={item.path} onClick={() => setMenuOpen(false)}>
                     <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
                     <span>{item.label}</span>
-                    {item.badge && <span className="student-nav__badge">{item.badge}</span>}
+                    {!identity && item.badge && <span className="student-nav__badge">{item.badge}</span>}
                   </Link>
                 );
               })}
@@ -80,14 +84,14 @@ export function StudentLayout({ page, children, fullBleed = false }: StudentLayo
           ))}
         </nav>
 
-        <div className="student-rail__momentum">
+        {!identity && <div className="student-rail__momentum">
           <span className="student-rail__flame" aria-hidden="true">7</span>
           <div>
             <strong>Day streak</strong>
             <p>Learn for 20 min today</p>
           </div>
           <div className="student-rail__mini-progress"><span style={{ width: "72%" }} /></div>
-        </div>
+        </div>}
 
         <div className="student-rail__footer">
           <Link to="/student/support"><HelpCircle size={17} /> Help center</Link>
@@ -115,24 +119,24 @@ export function StudentLayout({ page, children, fullBleed = false }: StudentLayo
               <span>Search your learning</span>
               <kbd><Command size={12} /> K</kbd>
             </button>
-            <Link className="student-icon-button student-notification-button" to="/student/notifications" aria-label="Notifications, 3 unread">
+            <Link className="student-icon-button student-notification-button" to="/student/notifications" aria-label={identity ? "Notifications" : "Notifications, 3 unread"}>
               <Bell size={19} />
-              <i />
+              {!identity && <i />}
             </Link>
             <div className="student-profile-menu">
               <button className="student-profile-trigger" onClick={() => setProfileOpen((current) => !current)} aria-expanded={profileOpen}>
-                <span className="student-avatar">LH</span>
-                <span className="student-profile-trigger__copy"><strong>Layla Hassan</strong><small>Plus learner</small></span>
+                <span className="student-avatar">{identity ? identity.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "LH"}</span>
+                <span className="student-profile-trigger__copy"><strong>{identity?.name ?? "Layla Hassan"}</strong><small>{identity ? "Connected account" : "Plus learner"}</small></span>
                 <ChevronDown size={15} />
               </button>
               {profileOpen && (
                 <div className="student-profile-popover">
-                  <div><strong>Layla Hassan</strong><span>layla.hassan@example.com</span></div>
+                  <div><strong>{identity?.name ?? "Layla Hassan"}</strong><span>{identity?.email ?? "layla.hassan@example.com"}</span></div>
                   <Link to="/student/profile" onClick={() => setProfileOpen(false)}>View profile</Link>
                   <Link to="/student/preferences" onClick={() => setProfileOpen(false)}>Learning preferences</Link>
                   <Link to="/student/security" onClick={() => setProfileOpen(false)}>Security</Link>
                   <hr />
-                  <Link to="/">Sign out</Link>
+                  {onSignOut ? <button type="button" className="connected-signout" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button> : <Link to="/">Sign out</Link>}
                 </div>
               )}
             </div>
@@ -155,7 +159,7 @@ export function StudentLayout({ page, children, fullBleed = false }: StudentLayo
                 <>
                   <p className="student-search-modal__hint">Quick destinations</p>
                   <div className="student-search-shortcuts">
-                    <Link to="/student/learn/cell-structure-and-function" onClick={() => setSearchOpen(false)}><BookOpen size={18} /> Continue current lesson</Link>
+                    <Link to={identity ? "/student/courses" : "/student/learn/cell-structure-and-function"} onClick={() => setSearchOpen(false)}><BookOpen size={18} /> {identity ? "My courses" : "Continue current lesson"}</Link>
                     <Link to="/student/saved" onClick={() => setSearchOpen(false)}><BookOpen size={18} /> Open saved resources</Link>
                     <Link to="/student/qa" onClick={() => setSearchOpen(false)}><HelpCircle size={18} /> Ask a course question</Link>
                   </div>

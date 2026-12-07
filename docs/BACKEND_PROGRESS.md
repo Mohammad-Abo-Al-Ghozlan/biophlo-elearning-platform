@@ -87,3 +87,17 @@ Work branch: `feat/identity-publication-storage`, based on `main` after [L05 / P
 Local evidence: 71 PHP tests without PostgreSQL and 60 with disposable PostgreSQL, plus frontend checks and static analysis. Fresh migration, repeat migration and rollback/reapply passed. In a two-server loopback HTTP test, missing CSRF returned 419, an untrusted origin returned 403, and two simultaneous sign-ins left exactly one authorized browser.
 
 I05 and L03 now supply the authorization and publication boundaries needed by L05. Production still requires hosted SMTP/storage/scan and proxy checks, frontend integration, scheduler configuration, and the separate learner launch and entitlement work. No hosted database or bucket was modified.
+
+## 7 December 2026 — Work that does not require hosted Supabase
+
+Branch: `feat/local-release-preparation`, based on `main` at `9970d0e` ([PR #20](https://github.com/Mohammad-Abo-Al-Ghozlan/biophlo-elearning-platform/pull/20)). See the [local release preparation runbook](LOCAL_RELEASE_PREPARATION.md).
+
+| Item | Local evidence | Outstanding acceptance |
+| --- | --- | --- |
+| T04 | Opt-in connected React app. HTTP checks exercise real staff MFA, course and CMS publication, access grants, learner outlines, single-session revocation and support privacy. The demo remains the default; unmapped actions do not simulate writes in connected mode. | Remaining route-level parity and hosted browser approval. |
+| T05 / T07–T08 prep | Added connected release build, host/scheduler templates, read-only preflight and smoke, and the handover and rollback checklist. Verified release checksum and exclusions, and tested the packaged SPA/API through Nginx TLS and PHP-FPM over loopback TCP. | Target host validation (including the production Unix socket and service units), owner acceptance, and release approval. |
+| T06 | PostgreSQL 17.12 lab restored 27 migrations, one seeded published course/release, two taxonomies, and six synthetic accounts. Release digest and restored role assertions matched. | Hosted restore including storage and key recovery; owner-confirmed targets. |
+| R01/R08 | Local SCORM traces and regression tests for completion, authenticated reconciliation and stable attempt/package binding after update and rollback. Guarded sandbox verifier plus live test protocol. | Real provider playback/fullscreen, cross-browser resume, connected Rise updates and vendor callbacks. |
+| Q07 | Local fakes verified the outbox, signature rejection, delivery and bounce, replay deduplication and suppression. Guarded command checks for the actual signed delivery results. | Delivery and bounce from the approved Resend sandbox. |
+
+Verification: 74 backend tests plus 96 PostgreSQL tests; type checking, lint, route inventory, local SCORM/client tests and Vite build passed. No hosted project, provider credentials, learner data, or remote deployment was used.

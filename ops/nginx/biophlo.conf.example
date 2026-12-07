@@ -1,0 +1,37 @@
+# Set the exact environment domain and certificate paths before enabling.
+server {
+    listen 80;
+    server_name biophlo.example.invalid;
+    access_log /var/log/nginx/biophlo-access.log biophlo_sanitized;
+    return 308 https://biophlo.example.invalid$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name biophlo.example.invalid;
+    ssl_certificate /etc/ssl/biophlo/fullchain.pem;
+    ssl_certificate_key /etc/ssl/biophlo/key.pem;
+    root /srv/biophlo/current/frontend;
+    client_max_body_size 105m;
+    access_log /var/log/nginx/biophlo-access.log biophlo_sanitized;
+
+    location ^~ /api/v1/ {
+        include /etc/nginx/snippets/biophlo-laravel.conf;
+    }
+
+    location ~ ^/(up$|sanctum/csrf-cookie$|login$|logout$|register$|email/|forgot-password$|reset-password$|mfa(/|$)) {
+        include /etc/nginx/snippets/biophlo-laravel.conf;
+    }
+
+    location ^~ /scorm/ { return 404; }
+    location ~ /\. { return 404; }
+    location ~ \.php(?:/|$) { return 404; }
+
+    location / {
+        # Same-origin referrers let Sanctum identify the first-party SPA.
+        add_header Referrer-Policy same-origin always;
+        add_header X-Content-Type-Options nosniff always;
+        add_header Content-Security-Policy "frame-src https://cloud.scorm.com https://www.youtube-nocookie.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'" always;
+        try_files $uri /index.html;
+    }
+}

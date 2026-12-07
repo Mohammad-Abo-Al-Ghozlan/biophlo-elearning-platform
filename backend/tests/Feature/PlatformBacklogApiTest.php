@@ -6,12 +6,15 @@ use App\Contracts\LearningRuntime;
 use App\Models\User;
 use App\Services\Achievements;
 use App\Services\BulkOperations;
+use App\Services\DeploymentChecks;
 use App\Services\ExportJobs;
 use App\Services\MailOutbox;
+use App\Services\ProviderSandbox;
 use App\Services\Runtime\PackageImports;
 use App\Services\Runtime\RuntimeProgress;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request as ProviderRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -131,7 +134,7 @@ final class PlatformBacklogApiTest extends PostgresTestCase
     public function test_runtime_pins_registration_and_only_uses_authenticated_provider_results(): void
     {
         $admin = $this->fixtureUser('admin');
-        $learner = $this->fixtureUser();
+        $learner = $this->fixtureUser(providerSandbox: true);
         [$course, $release] = $this->published($admin);
         $this->grant($learner, $course);
         $package = $this->id();
@@ -142,6 +145,7 @@ final class PlatformBacklogApiTest extends PostgresTestCase
         $this->postJson(self::API.'/admin/packages/'.$package.'/publish', ['release_id' => $release])->assertOk();
         Config::set([
             'learning.runtime.enabled' => true, 'learning.runtime.postback_user' => 'fixture', 'learning.runtime.postback_secret' => str_repeat('k', 32),
+            'learning.provider_sandbox' => true, 'app.url' => 'https://biophlo.example.test',
         ]);
         $runner = $this->mock(LearningRuntime::class);
         $runner->shouldReceive('register')->once();
@@ -163,15 +167,60 @@ final class PlatformBacklogApiTest extends PostgresTestCase
         $this->postJson($path, $snapshot, $headers)->assertNoContent();
         $this->assertSame(1, DB::table('biophlo.runtime_events')->where('attempt_id', $attempt)->count());
         $this->getJson(self::API.'/me/progress')->assertOk()->assertJsonCount(0, 'data');
-        $runner->shouldReceive('progress')->once()->with($attempt)->andReturn($snapshot);
+        $runner->shouldReceive('progress')->twice()->with($attempt)->andReturn($snapshot);
         $progress = app(RuntimeProgress::class);
         $this->assertTrue($progress->reconcileOne());
         $progress->acceptSnapshot($attempt, array_replace($snapshot, ['updated' => now()->subHour()->utc()->toIso8601String(), 'registrationCompletion' => 'INCOMPLETE']));
         $this->getJson(self::API.'/me/attempts')->assertOk()->assertJsonPath('data.0.completion', 'completed')
             ->assertJsonPath('data.0.success', null)->assertJsonPath('data.0.score', null);
         $this->getJson(self::API.'/me/dashboard')->assertOk()->assertJsonPath('data.completed_courses', 1);
+        $this->artisan('sandbox:scorm-check', [
+            'attempt' => $attempt, '--confirm-sandbox' => true, '--completion' => 'completed',
+            '--success' => 'not-reported', '--score' => 'not-reported', '--require-postback' => true,
+        ])->assertSuccessful();
         $this->actingAs($this->fixtureUser());
         $this->getJson(self::API.'/me/progress')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_package_update_and_rollback_do_not_repin_existing_attempts(): void
+    {
+        $admin = $this->fixtureUser('admin');
+        $first = $this->fixtureUser();
+        $second = $this->fixtureUser();
+        $third = $this->fixtureUser();
+        [$course, $release] = $this->published($admin);
+        foreach ([$first, $second, $third] as $learner) {
+            $this->grant($learner, $course);
+        }
+        $versions = [$this->id(), $this->id()];
+        foreach ($versions as $version => $package) {
+            DB::table('biophlo.package_versions')->insert([
+                'id' => $package, 'created_by' => $admin->id, 'sha256' => str_repeat((string) $version, 64),
+                'standard' => 'scorm_2004', 'course_id' => $course, 'state' => 'ready', 'provider_version' => $version,
+            ]);
+        }
+        Config::set('learning.runtime.enabled', true);
+        $runner = $this->mock(LearningRuntime::class);
+        $runner->shouldReceive('register')->twice()->withArgs(fn (string $id, string $key, int $v): bool => Str::isUuid($id) && $key === PackageImports::courseKey($versions[0]) && $v === 0);
+        $runner->shouldReceive('register')->once()->withArgs(fn (string $id, string $key, int $v): bool => Str::isUuid($id) && $key === PackageImports::courseKey($versions[1]) && $v === 1);
+        $runner->shouldReceive('launch')->times(5)->andReturn('https://cloud.scorm.com/api/cloud/registration/launch/synthetic');
+        $publish = function (string $package) use ($admin, $release): void {
+            $this->actingAs($admin)->postJson(self::API.'/admin/packages/'.$package.'/publish', ['release_id' => $release])->assertOk();
+        };
+        $launch = fn (User $learner) => $this->actingAs($learner)->postJson(self::API.'/learning/launches', ['course_id' => $course, 'request_id' => $this->id()])->assertCreated()->json('data.attempt_id');
+
+        $publish($versions[0]);
+        $original = $launch($first);
+        $publish($versions[1]);
+        $this->assertSame($original, $launch($first));
+        $updated = $launch($second);
+        $publish($versions[0]);
+        $this->assertSame($updated, $launch($second));
+        $rolledBack = $launch($third);
+
+        foreach ([[$original, 0], [$updated, 1], [$rolledBack, 0]] as [$attempt, $version]) {
+            $this->assertDatabaseHas('biophlo.runtime_attempts', ['id' => $attempt, 'course_version_id' => $release, 'package_id' => $versions[$version]]);
+        }
     }
 
     public function test_rewards_and_redemptions_are_idempotent_and_private(): void
@@ -291,6 +340,64 @@ final class PlatformBacklogApiTest extends PostgresTestCase
         Http::assertSent(fn (ProviderRequest $request): bool => $request->hasHeader('Idempotency-Key') && $request['to'] === ['fixture@example.test']);
         Http::assertSentCount(1);
         $this->assertDatabaseHas('biophlo.mail_outbox', ['state' => 'sent', 'provider_id' => $vendorId, 'encrypted_content' => null]);
+    }
+
+    public function test_sandbox_email_requires_signed_results_and_suppresses_a_bounced_address(): void
+    {
+        $key = str_repeat('s', 32);
+        Config::set([
+            'app.url' => 'https://biophlo.example.test', 'learning.provider_sandbox' => true,
+            'mail.delivery.enabled' => true, 'mail.delivery.key' => 'fixture', 'mail.delivery.webhook_secret' => 'whsec_'.base64_encode($key),
+        ]);
+        $sandbox = app(ProviderSandbox::class);
+        $first = $sandbox->queueMail();
+        $vendor = ['delivered' => $this->id(), 'bounced' => $this->id()];
+        $mail = app(MailOutbox::class);
+        Http::preventStrayRequests();
+        Http::fake(['https://api.resend.com/emails' => function (ProviderRequest $request) use ($vendor) {
+            $address = $request['to'][0] ?? null;
+            $this->assertContains($address, ['delivered@resend.dev', 'bounced@resend.dev']);
+
+            return Http::response(['id' => $vendor[explode('@', $address)[0]]]);
+        }]);
+        $this->assertTrue($mail->workOne());
+        $this->assertTrue($mail->workOne());
+        $path = self::API.'/integrations/mail/events';
+        foreach ($vendor as $scenario => $providerId) {
+            $raw = json_encode(['type' => 'email.'.$scenario, 'data' => ['email_id' => $providerId]], JSON_THROW_ON_ERROR);
+            $event = 'msg_'.$scenario;
+            $time = (string) now()->timestamp;
+            $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_SVIX_ID' => $event, 'HTTP_SVIX_TIMESTAMP' => $time];
+            $this->assertFalse($sandbox->mailObserved($first[$scenario], $scenario));
+            $this->call('POST', $path, [], [], [], $headers + ['HTTP_SVIX_SIGNATURE' => 'v1,invalid'], $raw)->assertUnauthorized();
+            $this->assertFalse($sandbox->mailObserved($first[$scenario], $scenario));
+            $signed = $headers + ['HTTP_SVIX_SIGNATURE' => 'v1,'.base64_encode(hash_hmac('sha256', $event.'.'.$time.'.'.$raw, $key, true))];
+            $this->call('POST', $path, [], [], [], $signed, $raw)->assertNoContent();
+            $this->call('POST', $path, [], [], [], $signed, $raw)->assertNoContent();
+        }
+        $this->assertDatabaseCount('biophlo.delivery_events', 2);
+        $this->artisan('sandbox:mail-check', $first)->assertSuccessful();
+        $retry = $mail->enqueue('sandbox_check', 'bounced@resend.dev', 'Synthetic retry after verified bounce', now()->addHour());
+        $wrongRecipient = $mail->enqueue('sandbox_check', 'fixture@example.test', 'Synthetic guard check', now()->addHour());
+        $this->assertTrue($mail->workOne());
+        $this->assertTrue($mail->workOne());
+        foreach ([$retry, $wrongRecipient] as $blocked) {
+            $this->assertDatabaseHas('biophlo.mail_outbox', ['id' => $blocked, 'state' => 'suppressed', 'provider_id' => null, 'encrypted_content' => null]);
+        }
+        Http::assertSentCount(2);
+    }
+
+    public function test_scheduler_health_distinguishes_missing_recent_and_stale_ticks(): void
+    {
+        Cache::forget(DeploymentChecks::HEARTBEAT);
+        $url = self::API.'/health/scheduler';
+        $this->getJson($url)->assertServiceUnavailable();
+        $this->getJson(self::API.'/health/ready')->assertOk();
+        $this->artisan('ops:heartbeat')->assertSuccessful();
+        $this->getJson($url)->assertOk()->assertExactJson(['status' => 'ok']);
+        $this->travel(4)->minutes();
+        $this->getJson($url)->assertServiceUnavailable();
+        $this->travelBack();
     }
 
     public function test_runtime_role_cannot_modify_audit_or_grant_history(): void

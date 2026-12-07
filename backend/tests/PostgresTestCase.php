@@ -29,14 +29,14 @@ abstract class PostgresTestCase extends TestCase
         }
     }
 
-    protected function fixtureUser(string $role = 'learner', string $password = 'Fixture security passphrase!', bool $verified = true): User
+    protected function fixtureUser(string $role = 'learner', string $password = 'Fixture security passphrase!', bool $verified = true, bool $providerSandbox = false): User
     {
         $id = (string) Str::uuid7();
         $this->fixtureUsers[] = $id;
         $db = DB::connection('pgsql_migrations');
         $db->table('biophlo.users')->insert([
             'id' => $id, 'name' => 'Synthetic fixture',
-            'email' => Str::lower((string) Str::ulid()).'@example.test', 'password' => Hash::make($password),
+            'email' => Str::lower((string) Str::ulid()).($providerSandbox ? '@biophlo.example.test' : '@example.test'), 'password' => Hash::make($password),
             'email_verified_at' => $verified ? now() : null,
         ]);
         $roleId = $db->table('biophlo.roles')->where('key', $role)->value('id');

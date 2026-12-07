@@ -1,0 +1,17 @@
+[Unit]
+Description=BIOPHLO Laravel scheduler tick
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=biophlo
+Group=biophlo
+WorkingDirectory=/srv/biophlo/current/backend
+EnvironmentFile=/etc/biophlo/runtime.env
+ExecStart=/usr/bin/php artisan schedule:run --no-interaction
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+TimeoutStartSec=10min
+UMask=0077

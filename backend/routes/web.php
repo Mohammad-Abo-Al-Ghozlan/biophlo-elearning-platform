@@ -33,11 +33,12 @@ Route::middleware(AuthJsonResponse::class)->group(function (): void {
     });
 
     Route::middleware([RequireActiveIdentity::class, 'throttle:biophlo-verification'])->group(function (): void {
-        Route::get('/email/verify/{id}/{hash}', [AccountRecoveryController::class, 'verify'])
-            ->whereUuid('id')
-            ->middleware('signed:relative')
-            ->name('verification.verify');
         Route::post('/email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
             ->name('verification.send');
     });
 });
+
+Route::get('/email/verify/{id}/{hash}', [AccountRecoveryController::class, 'verify'])
+    ->whereUuid('id')
+    ->middleware([RequireActiveIdentity::class, 'throttle:biophlo-verification', 'signed:relative'])
+    ->name('verification.verify');

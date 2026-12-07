@@ -70,7 +70,7 @@ final class AccountTokens
             }
             $token = $this->issue(self::RESET, $user->id, now()->addMinutes(30));
             // The fragment is read by the UI and is not sent in the browser's navigation request.
-            $url = $this->origin().'/reset-password#'.http_build_query(['email' => $user->email, 'token' => $token], encoding_type: PHP_QUERY_RFC3986);
+            $url = $this->origin().'/auth/reset-password#'.http_build_query(['email' => $user->email, 'token' => $token], encoding_type: PHP_QUERY_RFC3986);
             if (MailOutbox::shouldQueue()) {
                 $this->mail->enqueue('reset', $user->email, 'Reset your password within 30 minutes: '.$url, now()->addMinutes(30));
 
