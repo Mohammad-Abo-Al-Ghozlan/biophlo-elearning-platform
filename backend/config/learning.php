@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'provider_sandbox' => (bool) env('BIOPHLO_PROVIDER_SANDBOX', false),
     'runtime' => [
         'enabled' => (bool) env('BIOPHLO_RUNTIME_ENABLED', false),
         'app_id' => env('SCORM_CLOUD_APP_ID', ''),

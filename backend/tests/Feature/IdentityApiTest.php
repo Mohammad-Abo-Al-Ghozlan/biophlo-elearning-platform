@@ -93,7 +93,8 @@ final class IdentityApiTest extends PostgresTestCase
         $this->getJson($otherLink)->assertForbidden();
         $this->assertFalse($user->refresh()->hasVerifiedEmail());
 
-        $this->getJson($link)->assertNoContent();
+        $this->get($link, ['Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/auth/verify-email')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
         $this->getJson($link)->assertForbidden();
         $this->getJson('/api/v1/me')->assertExactJson(['data' => [

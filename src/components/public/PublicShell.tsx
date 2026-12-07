@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
+import { brandImage, navLinks, type PublishedSite } from "../../lib/siteContent";
 import { HomeFooter } from "./HomeFooter";
 import type { PageDefinition } from "../../types";
 
@@ -15,6 +16,8 @@ interface PublicShellProps {
   page: PageDefinition;
   children: ReactNode;
   minimal?: boolean;
+  connected?: boolean;
+  site?: PublishedSite;
 }
 
 const navItems = [
@@ -32,11 +35,15 @@ const searchLinks = [
   ["Cambridge IGCSE past papers", "/past-papers", "Past papers"],
 ] as const;
 
-export function PublicShell({ page, children, minimal = false }: PublicShellProps) {
+export function PublicShell({ page, children, minimal = false, connected = false, site }: PublicShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
+  const publishedNavigation = site ? navLinks(site.navigation.links) : [];
+  const navigation = publishedNavigation.length ? publishedNavigation : navItems;
+  const logo = brandImage(site?.brand?.logo_media_id);
+  const name = site?.brand?.site_name || "BIOPHLO";
 
   useEffect(() => {
     if (searchOpen) searchInput.current?.focus();
@@ -62,13 +69,13 @@ export function PublicShell({ page, children, minimal = false }: PublicShellProp
       <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="public-header">
         <div className="public-header__inner">
-          <a className="brand" href="/" aria-label="BIOPHLO home">
-            <img src="/assets/biophlo-logo-transparent.png" alt="BIOPHLO" />
+          <a className="brand" href="/" aria-label={`${name} home`}>
+            <img src={logo ?? "/assets/biophlo-logo-transparent.png"} alt={name} />
           </a>
           {!minimal && (
             <>
               <nav className="desktop-nav" aria-label="Main navigation">
-                {navItems.map((item) => (
+                  {navigation.map((item) => (
                   <a
                     className={page.path === item.href || (item.href !== "/" && page.path.startsWith(item.href)) ? "is-active" : ""}
                     href={item.href}
@@ -77,7 +84,7 @@ export function PublicShell({ page, children, minimal = false }: PublicShellProp
                     {item.label}
                   </a>
                 ))}
-                <details className="nav-more">
+                {!publishedNavigation.length && <details className="nav-more">
                   <summary>Explore <ChevronDown size={14} /></summary>
                   <div className="nav-more__menu">
                     <a href="/subjects">Subjects</a>
@@ -86,15 +93,15 @@ export function PublicShell({ page, children, minimal = false }: PublicShellProp
                     <a href="/videos">Video library</a>
                     <a href="/past-papers">Past papers</a>
                   </div>
-                </details>
+                </details>}
               </nav>
               <div className="public-header__actions">
-                <button className="icon-button" aria-label="Search" onClick={() => setSearchOpen(true)} type="button">
+                {connected ? <a className="icon-button" href="/courses" aria-label="Search the course catalog"><Search size={20} /></a> : <button className="icon-button" aria-label="Search" onClick={() => setSearchOpen(true)} type="button">
                   <Search size={20} />
-                </button>
-                <a className="icon-button cart-button" href="/cart" aria-label="Shopping cart">
+                </button>}
+                {!connected && <a className="icon-button cart-button" href="/cart" aria-label="Shopping cart">
                   <ShoppingBag size={20} /><span>2</span>
-                </a>
+                </a>}
                 <a className="button button--outline header-login" href="/auth/login">Log in</a>
                 <a className="button button--orange header-cta" href="/courses">Start learning</a>
                 <button
@@ -114,10 +121,9 @@ export function PublicShell({ page, children, minimal = false }: PublicShellProp
         </div>
         {!minimal && (
           <nav id="mobile-navigation" className={`mobile-nav${menuOpen ? " is-open" : ""}`} aria-label="Mobile navigation">
-            {navItems.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
-            <a href="/subjects">Subjects</a>
-            <a href="/curricula">Curricula</a>
-            <a href="/pricing">Pricing</a>
+            {navigation.map((item) => <a href={item.href} key={item.href}>{item.label}</a>)}
+            {!publishedNavigation.length && <><a href="/subjects">Subjects</a><a href="/curricula">Curricula</a></>}
+            {!connected && <a href="/pricing">Pricing</a>}
             <div className="mobile-nav__actions">
               <a className="button button--outline" href="/auth/login">Log in</a>
               <a className="button button--orange" href="/courses">Start learning</a>
@@ -128,7 +134,7 @@ export function PublicShell({ page, children, minimal = false }: PublicShellProp
 
       <main id="main-content">{children}</main>
 
-      <HomeFooter />
+      <HomeFooter connected={connected} logo={logo} siteName={name} published={site?.footer} />
 
       <a className="floating-support" href="/support" aria-label="Open BIOPHLO support">
         <MessageCircle size={24} />

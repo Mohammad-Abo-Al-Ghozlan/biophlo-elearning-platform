@@ -35,7 +35,7 @@ The inventory doesn't extract, execute, fetch remote content, or validate archiv
 
 ## Remaining sandbox acceptance
 
-**Blocked on an authorized sandbox and Ola's approval to use these exports with the selected provider.** No provider account, spend, registration, or upload was created. Keep real learners, reusable launch links, secrets, raw payloads and package files out of Git and test logs.
+**Blocked on an authorized sandbox and Ola's approval to use these exports with the selected provider.** No provider account, spend, registration, or upload was created. The [local release runbook](LOCAL_RELEASE_PREPARATION.md#r01r08--approved-scorm-sandbox) provides the guarded verification command and distinguishes the automated version-pin and webhook tests from actual browser playback. Keep real learners, reusable launch links, secrets, raw payloads and package files out of Git and test logs.
 
 1. In an approved separate sandbox, use synthetic learner IDs. Import both connected examples and request matching *standard* exports; create one registration per version. Record export tracking mode, version and date. For a score check, use a quiz-tracked variant if the supplied package only tracks completion; record an expected null score for any intentionally completion-only package.
 2. Launch Cobots, stop within its lesson, exit cleanly, and reopen using a newly issued launch link for the same registration in a fresh browser profile. Finish and compare completion, success and nullable score against the package's tracking configuration.

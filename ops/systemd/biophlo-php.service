@@ -1,0 +1,21 @@
+[Unit]
+Description=BIOPHLO dedicated PHP-FPM pool
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+RuntimeDirectory=biophlo-php
+RuntimeDirectoryMode=0755
+WorkingDirectory=/srv/biophlo/current/backend
+EnvironmentFile=/etc/biophlo/runtime.env
+ExecStart=/usr/sbin/php-fpm8.4 --nodaemonize --fpm-config /etc/biophlo/php-fpm.conf
+ExecReload=/bin/kill -USR2 $MAINPID
+Restart=on-failure
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=full
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

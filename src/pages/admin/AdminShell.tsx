@@ -22,10 +22,14 @@ import {
 import { Logo } from "../../components/common/Logo";
 import { adminPages } from "../../data/pageInventory";
 import type { PageDefinition } from "../../types";
+import type { Identity } from "../../lib/api";
 
 interface AdminShellProps {
   page: PageDefinition;
   children: ReactNode;
+  identity?: Identity;
+  onSignOut?: () => void;
+  signingOut?: boolean;
 }
 
 const navigation = [
@@ -44,7 +48,7 @@ const navigation = [
   { label: "Settings", path: "/admin/settings/general", icon: Settings },
 ];
 
-export function AdminShell({ page, children }: AdminShellProps) {
+export function AdminShell({ page, children, identity, onSignOut, signingOut }: AdminShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [profileOpen, setProfileOpen] = useState(false);
@@ -85,8 +89,8 @@ export function AdminShell({ page, children }: AdminShellProps) {
           ))}
         </nav>
         <div className="admin-sidebar-foot">
-          <div className="admin-health"><span /> All systems operational</div>
-          <p>BIOPHLO admin · Frontend demo</p>
+          <div className="admin-health"><span /> {identity ? "API workspace" : "All systems operational"}</div>
+          <p>BIOPHLO admin · {identity ? "Connected" : "Frontend demo"}</p>
         </div>
       </aside>
       {menuOpen ? <button className="admin-sidebar-scrim" type="button" onClick={() => setMenuOpen(false)} aria-label="Close navigation" /> : null}
@@ -125,15 +129,16 @@ export function AdminShell({ page, children }: AdminShellProps) {
             </Link>
             <div className="admin-profile-wrap">
               <button className="admin-profile" type="button" onClick={() => setProfileOpen((current) => !current)} aria-expanded={profileOpen}>
-                <span className="admin-avatar">SA</span>
-                <span><strong>Dr. Ola</strong><small>Administrator</small></span>
+                <span className="admin-avatar">{identity ? identity.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() : "SA"}</span>
+                <span><strong>{identity?.name ?? "Dr. Ola"}</strong><small>{identity ? identity.roles.join(", ") : "Administrator"}</small></span>
                 <ChevronDown size={16} />
               </button>
               {profileOpen ? (
                 <div className="admin-profile-menu">
-                  <Link to="/admin/users/layla-hassan" onClick={() => setProfileOpen(false)}>View account</Link>
+                  <Link to={identity ? "/student/profile" : "/admin/users/layla-hassan"} onClick={() => setProfileOpen(false)}>View account</Link>
                   <Link to="/admin/settings/general" onClick={() => setProfileOpen(false)}>Platform settings</Link>
                   <Link to="/" onClick={() => setProfileOpen(false)}>View website</Link>
+                  {onSignOut && <button className="connected-signout" type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? "Signing out…" : "Sign out"}</button>}
                 </div>
               ) : null}
             </div>

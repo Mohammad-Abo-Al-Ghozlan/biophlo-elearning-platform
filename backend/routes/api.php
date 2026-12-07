@@ -29,13 +29,20 @@ use App\Http\Middleware\RequireCourseManager;
 use App\Http\Middleware\RequireNotificationAccess;
 use App\Http\Middleware\RequireTaxonomyManager;
 use App\Services\AnnouncementAudience;
+use App\Services\DeploymentChecks;
 use App\Services\ResourceLibrary;
 use App\Services\StructuredContent;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Route;
 
 require __DIR__.'/platform.php';
 
 Route::get('/health/ready', ReadinessController::class)->name('health.readiness');
+Route::get('/health/scheduler', static function (DeploymentChecks $checks): JsonResponse {
+    $ready = $checks->schedulerReady();
+
+    return response()->json(['status' => $ready ? 'ok' : 'unavailable'], $ready ? 200 : 503, ['Cache-Control' => 'no-store, private']);
+});
 Route::get('/taxonomies', [TaxonomyController::class, 'index']);
 Route::get('/site', [StructuredContentController::class, 'site']);
 Route::get('/pages/{slug}', [StructuredContentController::class, 'page']);

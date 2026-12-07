@@ -42,7 +42,7 @@ final class AccountSecurityApiTest extends PostgresTestCase
         $sent = $this->postJson('/forgot-password', ['email' => $user->email])->assertAccepted();
         $this->postJson('/forgot-password', ['email' => 'unknown-account@example.test'])->assertAccepted()->assertExactJson($sent->json());
         $mail = Notification::sent($user, PasswordResetLink::class)->sole()->toMail($user);
-        $this->assertStringStartsWith('https://biophlo.example.test/reset-password#', $mail->actionUrl);
+        $this->assertStringStartsWith('https://biophlo.example.test/auth/reset-password#', $mail->actionUrl);
         parse_str((string) parse_url($mail->actionUrl, PHP_URL_FRAGMENT), $fragment);
         $this->assertDatabaseHas('biophlo.password_reset_tokens', ['user_id' => $user->id, 'digest' => hash('sha256', $fragment['token'])]);
         $newPassword = 'New synthetic passphrase! 68';
